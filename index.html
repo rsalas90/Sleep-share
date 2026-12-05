@@ -210,9 +210,10 @@ const nightDay=s=>(+s.start.slice(11,13)<12?addDays(dk(s.start),-1):dk(s.start))
 /* ================== MÉTRICAS ================== */
 function metrics(fromK,toK){
   const sl=sorted(); const days={};
-  for(let k=fromK;k<=toK;k=addDays(k,1))days[k]={k,nap:0,night:0,naps:0,bed:null,wakeUp:null,wins:[],nightWakes:0,nightWakeRec:false,lastWin:null};
+  for(let k=fromK;k<=toK;k=addDays(k,1))days[k]={k,nap:0,night:0,naps:0,bed:null,wakeUp:null,wins:[],nightWakes:0,nightWakeRec:false,lastWin:null,latN:[],latS:[]};
   sl.forEach(s=>{
     const d=mins(s.start,s.end);
+    if(s.laid){const L=mins(s.laid,s.start);if(L>=0&&L<=240){const D=days[s.type==='noche'?nightDay(s):dk(s.start)];if(D)(s.type==='noche'?D.latN:D.latS).push(L)}}
     if(s.type==='siesta'){const D=days[dk(s.start)];if(D){D.nap+=d;D.naps++;}}
     else{
       const nd=nightDay(s),D=days[nd];
@@ -252,8 +253,10 @@ function renderHoy(){
   let h='';
   if(S.active){
     const m=mins(S.active.start,now);
-    h+=`<div class="card status sleep"><div class="emo">😴</div><div class="muted">${S.active.type==='noche'?'Durmiendo (noche)':'En la siesta'} desde las ${hm(S.active.start)}${dk(S.active.start)!==t?' ('+fDay(dk(S.active.start)).toLowerCase()+')':''} <button class="link" onclick="startActive(true)">✏️ cambiar</button></div>
+    h+=`<div class="card status sleep"><div class="emo">😴</div><div class="muted">${S.active.type==='noche'?'Durmiendo (noche)':'En la siesta'} desde las ${hm(S.active.start)}${dk(S.active.start)!==t?' ('+fDay(dk(S.active.start)).toLowerCase()+')':''} <button class="link" onclick="startActive(true)">✏️ editar</button></div>
+    ${S.active.laid?`<div class="muted" style="margin-top:4px">🛏 Acostado a las ${hm(S.active.laid)} · tardó ${fd(mins(S.active.laid,S.active.start))} en dormirse</div>`:''}
     <div class="big" data-live="${S.active.start}">${fdShort(m)}</div>
+    ${S.active.notes?`<div class="n" style="font-size:14px;color:var(--ink);margin-top:4px">📝 ${esc(S.active.notes)}</div>`:''}
     <div class="row" style="margin-top:14px"><button class="btn lav block" onclick="finishActive()">☀️ Se ha despertado</button></div>
     <div style="margin-top:10px"><button class="link" onclick="cancelActive()">Cancelar</button></div></div>`;
   }else{
@@ -305,35 +308,46 @@ function sleepItem(s){
    <div class="t">${hm(s.start)} – ${hm(s.end)}</div>
    <div class="d"><span class="pill ${s.type}">${s.type==='noche'?'🌙 Noche':'☁️ Siesta'}</span>
    ${s.wake?`<span class="pill ${s.resettled==='no'?'no':s.resettled?'ok':'y'}">Despertó${s.wakes>1?' ×'+s.wakes:''}${res?' · '+res:''}</span>`:''}
+   ${s.laid?`<div class="n">🛏 Acostado ${hm(s.laid)} · tardó ${fd(mins(s.laid,s.start))} en dormirse</div>`:''}
    ${s.notes?`<div class="n">${esc(s.notes)}</div>`:''}</div>
    <div class="dur">${fdShort(d)}</div></div>`;
 }
+function latErr(l,st){if(!l)return'';if(!st)return'';const m=mins(l,st);if(m<0)return'La hora de acostarse debe ser antes de dormirse';if(m>240)return'Revisa la hora de acostarse (más de 4 h antes)';return''}
+function latTxt(l,st){if(!l||!st)return'';const e=latErr(l,st);return e?'⚠️ '+e:'💤 Tardó '+fd(mins(l,st))+' en dormirse'}
 function startActive(edit){
-  const st=edit?S.active.start:nowL();let ty=edit?S.active.type:autoType(st);
-  sheet(`<h3>${edit?'Cambiar inicio':'Empieza a dormir'}</h3>
+  const st=edit?S.active.start:nowL();let ty=edit?S.active.type:autoType(st);const A=edit?S.active:{};
+  sheet(`<h3>${edit?'Editar sueño en curso':'Empieza a dormir'}</h3>
    <div class="seg" id="aT"><button data-v="siesta">☁️ Siesta</button><button data-v="noche">🌙 Noche</button></div>
    <label class="f">¿A qué hora se ha dormido?</label><input type="datetime-local" id="aS" value="${st}">
    <div class="chips" style="margin-top:8px">${[0,5,10,15,30].map(m=>`<button class="chip" data-m="${m}">${m?'hace '+m+' min':'Ahora'}</button>`).join('')}</div>
+   <label class="f">Hora en que se acostó <span class="muted">(opcional)</span></label><input type="datetime-local" id="aL" value="${A.laid||''}">
+   <div class="muted" id="aLat" style="margin-top:5px;font-weight:700"></div>
+   <label class="f">Comentarios <span class="muted">(opcional)</span></label><textarea id="aN" placeholder="Ej.: le ha costado, con ruido blanco…">${esc(A.notes||'')}</textarea>
    <div class="muted" style="margin-top:10px">La hora de fin la pondrás cuando se despierte.</div>
    <div class="row" style="margin-top:16px"><button class="btn sec" style="flex:1" onclick="closeSheet()">Cancelar</button><button class="btn lav" style="flex:1.4" id="aOk">${edit?'Guardar':'🌙 Empezar'}</button></div>`);
   segBind('#aT',ty,v=>ty=v||ty);
-  document.querySelectorAll('.sheet [data-m]').forEach(b=>b.onclick=()=>{$('#aS').value=toLocal(new Date(Date.now()-b.dataset.m*60000));if(!edit){ty=autoType($('#aS').value);segBind('#aT',ty,v=>ty=v||ty)}});
-  $('#aS').oninput=()=>{if(!edit){ty=autoType($('#aS').value);segBind('#aT',ty,v=>ty=v||ty)}};
+  document.querySelectorAll('.sheet [data-m]').forEach(b=>b.onclick=()=>{$('#aS').value=toLocal(new Date(Date.now()-b.dataset.m*60000));$('#aLat').textContent=latTxt($('#aL').value,$('#aS').value);if(!edit){ty=autoType($('#aS').value);segBind('#aT',ty,v=>ty=v||ty)}});
+  const lat=()=>$('#aLat').textContent=latTxt($('#aL').value,$('#aS').value);
+  $('#aS').oninput=()=>{lat();if(!edit){ty=autoType($('#aS').value);segBind('#aT',ty,v=>ty=v||ty)}};
+  $('#aL').oninput=lat;lat();
   $('#aOk').onclick=()=>{const v=$('#aS').value;if(!v)return toast('Pon la hora');if(mins(nowL(),v)>2)return toast('La hora no puede ser futura');
-    S.active={start:v,type:ty};save();closeSheet();renderAll();toast(edit?'Hora cambiada ✓':'¡Dulces sueños! 🌙')};
+    const l=$('#aL').value,e=latErr(l,v);if(e)return toast(e);
+    S.active={start:v,type:ty,laid:l||null,notes:$('#aN').value.trim()};save();closeSheet();renderAll();toast(edit?'Guardado ✓':'¡Dulces sueños! 🌙')};
 }
 function cancelActive(){ask('¿Cancelar el sueño en curso sin guardarlo?',()=>{S.active=null;save();renderAll()})}
-function finishActive(){openSleep(null,{start:S.active.start,end:nowL(),type:S.active.type,fromActive:true})}
+function finishActive(){openSleep(null,{start:S.active.start,end:nowL(),type:S.active.type,laid:S.active.laid||null,notes:S.active.notes||'',fromActive:true})}
 
 /* ================== FORMULARIO SUEÑO ================== */
 let F=null;
 function openSleep(id,preset){
   const s=id?S.sleeps.find(x=>x.id===id):null;
-  F=s?{...s}:Object.assign({id:null,start:toLocal(new Date(Date.now()-60*60000)),end:nowL(),type:null,wake:false,wakes:null,resettled:null,notes:''},preset||{});
+  F=s?{...s}:Object.assign({id:null,start:toLocal(new Date(Date.now()-60*60000)),end:nowL(),type:null,wake:false,wakes:null,resettled:null,laid:null,notes:''},preset||{});
   if(!F.type)F.type=autoType(F.start);
   sheet(`<h3>${s?'Editar sueño':'Nuevo sueño'}</h3>
    <div class="seg" id="fType"><button data-v="siesta">☁️ Siesta</button><button data-v="noche">🌙 Noche</button></div>
-   <label class="f">Inicio</label><input type="datetime-local" id="fS" value="${F.start}">
+   <label class="f">Hora en que se acostó <span class="muted">(opcional)</span></label><input type="datetime-local" id="fL" value="${F.laid||''}">
+   <label class="f">Se durmió (inicio)</label><input type="datetime-local" id="fS" value="${F.start}">
+   <div class="muted" id="fLat" style="margin-top:5px;font-weight:700"></div>
    ${!s&&!F.fromActive&&!S.active?'<label class="chk"><input type="checkbox" id="fCont"> Sigue dormido (sin hora de fin)</label>':''}
    <div id="fEndBox"><label class="f">Fin</label><input type="datetime-local" id="fE" value="${F.end}">
    <label class="f">Duración (puedes escribirla y se ajusta el fin)</label>
@@ -359,7 +373,9 @@ function openSleep(id,preset){
     $('#fDur').textContent=m>0?'⏱ '+fd(m):'⚠️ El fin debe ser posterior al inicio';
     if(!fromDur&&m>0){$('#fH').value=Math.floor(m/60);$('#fM').value=m%60;}
   };
-  $('#fS').oninput=()=>{upd(false);if(!id&&!F.fromActive){F.type=autoType($('#fS').value);segBind('#fType',F.type,v=>F.type=v)}};
+  const lat=()=>$('#fLat').textContent=latTxt($('#fL').value,$('#fS').value);
+  $('#fL').oninput=lat;lat();
+  $('#fS').oninput=()=>{upd(false);lat();if(!id&&!F.fromActive){F.type=autoType($('#fS').value);segBind('#fType',F.type,v=>F.type=v)}};
   $('#fE').oninput=()=>upd(false);
   if($('#fCont'))$('#fCont').onchange=()=>{const c=$('#fCont').checked;$('#fEndBox').style.display=c?'none':'block';$('#fWakeLbl').style.display=$('#fWake').style.display=c?'none':'';if(c){$('#fWakeMore').style.display='none'}};
   $('#fH').oninput=$('#fM').oninput=()=>upd(true);
@@ -368,11 +384,12 @@ function openSleep(id,preset){
 function segBind(sel,val,cb,toggle){const el=$(sel);el.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===val);b.onclick=()=>{let v=b.dataset.v;if(toggle&&b.classList.contains('on'))v=null;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));cb(v)}})}
 function saveSleep(){
   const st=$('#fS').value,en=$('#fE').value;
+  const laid=$('#fL').value,le=latErr(laid,st);if(le)return toast(le);
   if($('#fCont')&&$('#fCont').checked){if(!st)return toast('Pon la hora de inicio');if(mins(nowL(),st)>2)return toast('La hora no puede ser futura');
-    S.active={start:st,type:F.type};save();closeSheet();renderAll();return toast('Sigue durmiendo 🌙 Pulsa «Se ha despertado» al terminar')}
+    S.active={start:st,type:F.type,laid:laid||null,notes:$('#fN').value.trim()};save();closeSheet();renderAll();return toast('Sigue durmiendo 🌙 Pulsa «Se ha despertado» al terminar')}
   if(!st||!en||mins(st,en)<=0)return toast('Revisa inicio y fin');
   if(mins(st,en)>20*60&&!F._ok20){return ask('Dura más de 20 horas. ¿Guardar igualmente?',()=>{F._ok20=true;saveSleep()},'Guardar')}
-  const o={id:F.id||uid(),start:st,end:en,type:F.type,wake:!!F.wake,wakes:F.wake&&+$('#fWn').value>0?+$('#fWn').value:null,resettled:F.wake?F.resettled:null,notes:$('#fN').value.trim()};
+  const o={id:F.id||uid(),start:st,end:en,type:F.type,wake:!!F.wake,wakes:F.wake&&+$('#fWn').value>0?+$('#fWn').value:null,resettled:F.wake?F.resettled:null,laid:laid||null,notes:$('#fN').value.trim()};
   if(F.src)o.src=F.src;
   const i=S.sleeps.findIndex(x=>x.id===o.id);if(i>=0)S.sleeps[i]=o;else S.sleeps.push(o);
   if(F.fromActive)S.active=null;
@@ -428,6 +445,7 @@ function renderGraf(){
   <div class="card"><h3>Tiempo total despierto por día</h3><div class="chartbox" id="c6"></div></div>
   <div class="card"><h3>Número de siestas</h3><div class="chartbox" id="c3"></div></div>
   <div class="card"><h3>Hora de acostarse y de levantarse</h3><div class="chartbox" id="c4"></div></div>
+  <div class="card"><h3>Tiempo en dormirse</h3><div class="muted" style="margin-bottom:6px">${(()=>{const n=avg(base.flatMap(d=>d.latN)),sx=avg(base.flatMap(d=>d.latS));return n===null&&sx===null?'Desde que se acuesta hasta que se duerme (cuando apuntas la hora de acostarse)':`Media: noche ${n===null?'—':fd(n)} · siestas ${sx===null?'—':fd(sx)}`})()}</div><div class="chartbox" id="c7"></div></div>
   <div class="card"><h3>Despertares nocturnos registrados</h3><div class="chartbox" id="c5"></div></div>
   <div class="card"><h3>Mapa de sueño</h3><div class="muted" style="margin-bottom:8px">Cada fila es un día, de 0 a 24 h</div>${sleepMap(M)}
    <div class="legend"><span><i style="background:var(--night)"></i>Noche</span><span><i style="background:var(--nap)"></i>Siesta</span><span><b style="color:#C9677A">●</b> Enfermo</span></div></div>`;
@@ -442,6 +460,7 @@ function renderGraf(){
   chart('c3',{type:'bar',labels:L,yFmt:v=>Math.round(v),tipFmt:v=>v,int:true,series:[{label:'Siestas',color:'#F3BFA6',data:M.map(d=>d.naps||null)}]});
   const bedM=M.map(d=>{const m=tMin(d.bed);return m===null?null:(m<720?m+1440:m)/60}), wkM=M.map(d=>{const m=tMin(d.wakeUp);return m===null?null:m/60+24});
   chart('c4',{type:'line',step:2,labels:L,yFmt:v=>minToHM(Math.round(v*60)),tipFmt:v=>minToHM(Math.round(v*60)),series:[{label:'Se acuesta',color:'#8C86C9',data:bedM},{label:'Se levanta',color:'#E39A78',data:wkM}]});
+  chart('c7',{type:'bar',labels:L,yFmt:v=>Math.round(v)+' min',tipFmt:v=>Math.round(v)+' min',series:[{label:'Noche',color:'#A7B2DE',data:M.map(d=>avg(d.latN))},{label:'Siestas (media)',color:'#F3BFA6',data:M.map(d=>avg(d.latS))}]});
   chart('c5',{type:'bar',labels:L,yFmt:v=>Math.round(v),tipFmt:v=>v,int:true,series:[{label:'Despertares',color:'#E9A9B4',data:M.map(d=>d.night?d.nightWakes:null)}]});
 }
 /* Gráficas SVG propias (sin librerías, funcionan sin conexión) */
@@ -461,7 +480,8 @@ function chart(id,o){
   const every=Math.ceil(n/7);
   o.labels.forEach((l,i)=>{if((n-1-i)%every===0)g+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="middle" font-size="10.5" fill="#9A8A7E">${l}</text>`});
   if(o.type==='bar'){const w=Math.max(1.5,bw*.72),r=Math.min(4,w/3);
-    o.labels.forEach((_,i)=>{let base=lo;o.series.forEach(s=>{const v=s.data[i];if(!v)return;const top=o.stacked?base+v:v;const y1=Y(top),y0=Y(o.stacked?base:lo);g+=`<rect x="${X(i)-w/2}" y="${y1}" width="${w}" height="${Math.max(0,y0-y1)}" rx="${r}" fill="${s.color}"/>`;if(o.stacked)base=top})});}
+    const ns=o.stacked?1:o.series.length,gw=w/ns,rr=Math.min(r,gw/3);
+    o.labels.forEach((_,i)=>{let base=lo;o.series.forEach((s,si)=>{const v=s.data[i];if(!v)return;const top=o.stacked?base+v:v;const y1=Y(top),y0=Y(o.stacked?base:lo);const x=o.stacked?X(i)-w/2:X(i)-w/2+gw*si;g+=`<rect x="${x}" y="${y1}" width="${Math.max(1,gw-(ns>1?1:0))}" height="${Math.max(0,y0-y1)}" rx="${rr}" fill="${s.color}"/>`;if(o.stacked)base=top})});}
   else{o.series.forEach(s=>{let d='',pen=false;s.data.forEach((v,i)=>{if(v===null||v===undefined)return;d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});
     g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" ${s.dash?'stroke-dasharray="5 4"':''}/>`;
     if(n<=45)s.data.forEach((v,i)=>{if(v!==null&&v!==undefined)g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${s.color}"/>`})});}
@@ -794,7 +814,7 @@ async function exportJSON(share){
 async function copyJSON(){try{await navigator.clipboard.writeText(JSON.stringify(payload()));S.lastBackup=nowL();save();renderAll();toast('Copia copiada: pégala en una nota o correo')}catch(e){toast('No se pudo copiar')}}
 function exportCSV(){
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  const rows=[['Tipo','Inicio','Fin','Duración (min)','Despertó','Nº despertares','Se redurmió','Observaciones'].join(';')].concat(sorted().map(s=>[s.type,s.start.replace('T',' '),s.end.replace('T',' '),mins(s.start,s.end),s.wake?'sí':s.wake===false?'no':'',s.wakes||'',{solo:'sí, solo',ayuda:'con ayuda',no:'no'}[s.resettled]||'',q(s.notes)].join(';')));
+  const rows=[['Tipo','Acostado','Tardó en dormirse (min)','Inicio','Fin','Duración (min)','Despertó','Nº despertares','Se redurmió','Observaciones'].join(';')].concat(sorted().map(s=>[s.type,s.laid?s.laid.replace('T',' '):'',s.laid?mins(s.laid,s.start):'',s.start.replace('T',' '),s.end.replace('T',' '),mins(s.start,s.end),s.wake?'sí':s.wake===false?'no':'',s.wakes||'',{solo:'sí, solo',ayuda:'con ayuda',no:'no'}[s.resettled]||'',q(s.notes)].join(';')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.join('\n')],{type:'text/csv'}));a.download=`${S.baby.name}_sueno_${todayK()}.csv`;document.body.appendChild(a);a.click();a.remove();
 }
 function importJSON(inp){
