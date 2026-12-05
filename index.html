@@ -729,7 +729,6 @@ function delSalud(id){ask('¿Borrar este apunte?',()=>{S.health=S.health.filter(
 
 /* ================== NUBE (Firebase) ================== */
 const LISTS=['sleeps','foods','milestones','measures','health'];
-const ALLOWED=['salas90rosalia@gmail.com','miguel.salas86@gmail.com','garcia.alcant@gmail.com','susurro4890@gmail.com'];
 let CL=null,cloudUser=null,cloudReady=false,cloudPending=false,synced=null,syncedMeta=null,gotFirst=new Set(),_rt=null,_subscribed=false;
 const metaOf=()=>JSON.stringify({baby:S.baby,active:S.active||null});
 function save(){saveLocal();if(cloudReady)pushDiff()}
@@ -743,9 +742,10 @@ function pushDiff(){
 }
 window.cloudStart=api=>{
   CL=api;synced=Object.fromEntries(LISTS.map(l=>[l,new Map()]));showLogin('loading');
-  api.onAuth(u=>{cloudUser=u;
+  api.onAuth(async u=>{cloudUser=u;
     if(!u)return showLogin();
-    if(!ALLOWED.includes((u.email||'').toLowerCase()))return showLogin('denied');
+    showLogin('loading');
+    try{await api.check()}catch(e){if(e&&e.code==='permission-denied')return showLogin('denied');/* sin conexión: seguimos con lo guardado */}
     hideLogin();startSync()});
 };
 window.cloudFail=()=>toast('Sin conexión: no se pudo conectar con la nube');
@@ -758,7 +758,7 @@ async function startSync(){
     S.cloudOnce=true;saveLocal();
   }
   _subscribed=true;
-  CL.subscribe(onList,onMeta,md=>{cloudPending=md.hasPendingWrites;if(tab==='datos')schedRender()});
+  CL.subscribe(onList,onMeta,md=>{cloudPending=md.hasPendingWrites;if(tab==='datos')schedRender()},e=>{if(e&&e.code==='permission-denied')showLogin('denied')});
 }
 function checkReady(){if(!cloudReady&&gotFirst.size===LISTS.length+1){cloudReady=true;pushDiff()}}
 function onList(l,items){S[l]=items;synced[l]=new Map(items.map(x=>[x.id,JSON.stringify(x)]));gotFirst.add(l);checkReady();saveLocal();schedRender()}
@@ -783,7 +783,7 @@ function cloudCard(){
   const st=!navigator.onLine?'📴 Sin conexión: los cambios se subirán al volver':cloudPending?'⏳ Subiendo cambios…':cloudReady?'✅ Todo sincronizado':'⏳ Cargando datos…';
   return`<div class="card"><b>☁️ Datos compartidos en la nube</b><div style="margin-top:6px">${st}</div>
    <div class="muted" style="margin-top:6px">Conectado como <b>${esc(cloudUser?cloudUser.email:'')}</b></div>
-   <details style="margin-top:8px"><summary class="link" style="list-style:none">Personas con acceso ▾</summary><div class="muted" style="margin-top:6px">${ALLOWED.map(esc).join('<br>')}</div></details>
+   <div class="muted" style="margin-top:6px">Quién puede entrar se decide en Firebase → Firestore → Reglas.</div>
    <button class="btn sec block" style="margin-top:12px" onclick="ask('¿Cerrar sesión en este dispositivo?',async()=>{await CL.logout();location.reload()},'Cerrar sesión')">Cerrar sesión</button></div>`;
 }
 addEventListener('online',()=>{if(tab==='datos')renderDatos()});addEventListener('offline',()=>{if(tab==='datos')renderDatos()});
@@ -894,9 +894,11 @@ if (FIREBASE_CONFIG) {
         const m = await F.getDocFromServer(F.doc(db, ...R, 'meta', 'estado'));
         return a.empty && !m.exists();
       },
-      subscribe: (onList, onMeta, onStatus) => {
-        LISTS.forEach(l => F.onSnapshot(F.collection(db, ...R, l), { includeMetadataChanges: true }, s => { onList(l, s.docs.map(d => d.data())); onStatus(s.metadata); }, e => console.error(e)));
-        F.onSnapshot(F.doc(db, ...R, 'meta', 'estado'), s => onMeta(s.exists() ? s.data() : null), e => console.error(e));
+      check: () => F.getDocFromServer(F.doc(db, ...R, 'meta', 'estado')),
+      subscribe: (onList, onMeta, onStatus, onErr) => {
+        const err = e => { console.error(e); onErr && onErr(e); };
+        LISTS.forEach(l => F.onSnapshot(F.collection(db, ...R, l), { includeMetadataChanges: true }, s => { onList(l, s.docs.map(d => d.data())); onStatus(s.metadata); }, err));
+        F.onSnapshot(F.doc(db, ...R, 'meta', 'estado'), s => onMeta(s.exists() ? s.data() : null), err);
       },
       write: async ops => {
         for (let i = 0; i < ops.length; i += 400) {
