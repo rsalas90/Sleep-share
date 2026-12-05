@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sueño Lucas">
+<meta name="theme-color" content="#FBF6EE">
+<title>Sueño de Lucas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF6EE; --card:#FFFDF9; --ink:#5A4A40; --soft:#9A8A7E; --line:#EFE5D8;
+  --peach:#F3BFA6; --peach-l:#FCE9DF; --sage:#A9CDB2; --sage-l:#E6F2E8;
+  --lav:#B9B3E3; --lav-l:#ECEAF8; --sky:#AFCFE6; --sky-l:#E5F0F8;
+  --butter:#F1D48A; --butter-l:#FBF3DA; --rose:#E9A9B4; --rose-l:#FAE6EA;
+  --night:#A7B2DE; --nap:#F3BFA6;
+  --r:18px; --sh:0 2px 10px rgba(120,90,60,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px}
+body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+header{padding:calc(14px + env(safe-area-inset-top)) 18px 6px;display:flex;align-items:center;gap:12px}
+header .av{width:44px;height:44px;border-radius:50%;background:var(--peach-l);display:grid;place-items:center;font-size:24px}
+header .gear{border:0;background:var(--card);border:1px solid var(--line);width:44px;height:44px;border-radius:14px;font-size:20px;cursor:pointer}
+header h1{font-size:20px;margin:0;font-weight:800}
+header .age{font-size:13px;color:var(--soft)}
+main{padding:6px 14px 20px;max-width:720px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+h2{font-size:17px;font-weight:800;margin:20px 4px 10px}
+h3{font-size:15px;font-weight:800;margin:0 0 8px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:var(--sh);margin-bottom:12px;border:1px solid var(--line)}
+.muted{color:var(--soft);font-size:13px}
+.row{display:flex;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>*,.grid3>*{min-width:0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--sh)}
+.stat b{display:block;font-size:20px;font-weight:800}
+.stat span{font-size:12px;color:var(--soft)}
+.btn{border:0;border-radius:14px;padding:13px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--peach);color:#5A3A2C}
+.btn.sec{background:var(--line);color:var(--ink)}
+.btn.sage{background:var(--sage);color:#2F4A37}
+.btn.lav{background:var(--lav);color:#353060}
+.btn.danger{background:var(--rose-l);color:#9B3B4C}
+.btn.block{width:100%}
+.btn.sm{padding:8px 12px;font-size:14px;border-radius:12px}
+.status{text-align:center;padding:22px 16px}
+.status .emo{font-size:46px;line-height:1}
+.status .big{font-size:34px;font-weight:800;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.status.sleep{background:linear-gradient(160deg,var(--lav-l),var(--sky-l))}
+.status.awake{background:linear-gradient(160deg,var(--butter-l),var(--peach-l))}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.pill.noche{background:var(--lav-l);color:#4B4590}.pill.siesta{background:var(--peach-l);color:#8A4A30}
+.pill.ok{background:var(--sage-l);color:#3C6A48}.pill.no{background:var(--rose-l);color:#9B3B4C}.pill.y{background:var(--butter-l);color:#7A5A10}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer}
+.item:first-child{border-top:0}
+.item .t{font-weight:800;font-variant-numeric:tabular-nums;min-width:94px}
+.item .d{flex:1;min-width:0}
+.item .n{font-size:13px;color:var(--soft);margin-top:3px;white-space:pre-wrap}
+.item .dur{font-weight:800;white-space:nowrap}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.dayhead b{text-transform:capitalize}
+.seg{display:flex;background:var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:11px;font:inherit;font-weight:700;color:var(--soft);cursor:pointer;font-size:14px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+label.f{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:12px 0 5px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--peach)}
+textarea{min-height:80px;resize:vertical}
+input[type=datetime-local],input[type=date]{min-height:46px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--sage-l);border-color:var(--sage)}
+.chip small{color:var(--soft);font-weight:600}
+.chip x{margin-left:6px;color:var(--soft)}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,253,249,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav button{flex:1;border:0;background:none;font:inherit;font-size:10.5px;font-weight:700;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer}
+nav button .i{font-size:21px;width:46px;height:30px;display:grid;place-items:center;border-radius:15px;transition:.2s}
+nav button.on{color:var(--ink)}
+nav button.on .i{background:var(--peach-l)}
+.fab{position:fixed;right:18px;bottom:calc(88px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--peach);font-size:30px;color:#5A3A2C;box-shadow:0 6px 18px rgba(180,110,80,.3);z-index:15;cursor:pointer;display:none}
+.fab.on{display:block}
+.sheet-bg{position:fixed;inset:0;background:rgba(70,50,40,.35);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet h3{font-size:19px}
+.durbox{background:var(--sky-l);border-radius:12px;padding:10px 12px;font-weight:800;margin-top:10px;text-align:center}
+.sheet-bg.ask{z-index:70;align-items:center;padding:20px}.askbox{background:var(--card);border-radius:20px;padding:20px;max-width:360px;width:100%;box-shadow:var(--sh)}.askbox p{margin:0 0 16px;font-weight:700;font-size:16px}
+.login{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;text-align:center}.login.on{display:flex}.lbox{max-width:340px;width:100%}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:60;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+.tl{position:relative;height:26px;background:var(--butter-l);border-radius:8px;overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0;border-radius:4px}
+.tl i.noche{background:var(--night)}.tl i.siesta{background:var(--nap)}
+.tlaxis{display:flex;justify-content:space-between;font-size:10px;color:var(--soft);margin-top:3px}
+.map{position:relative}
+.map .r{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.map .r .lb{width:38px;white-space:nowrap;font-size:9.5px;color:var(--soft);text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.map .r .bar{flex:1;position:relative;height:9px;background:var(--butter-l);border-radius:3px;overflow:hidden}
+.map .r .bar i{position:absolute;top:0;bottom:0}
+.map .r .bar i.noche{background:var(--night)}.map .r .bar i.siesta{background:var(--nap)}
+.map .grid{position:absolute;top:0;bottom:0;left:44px;right:0;pointer-events:none}
+.map .grid s{position:absolute;top:0;bottom:0;border-left:1px dashed rgba(90,74,64,.15)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--soft);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chartbox{position:relative;min-height:220px}
+.ctip{display:none;position:absolute;top:4px;background:rgba(90,74,64,.94);color:#fff;border-radius:10px;padding:7px 10px;font-size:12px;pointer-events:none;white-space:nowrap;z-index:2}
+.ctip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.empty{text-align:center;color:var(--soft);padding:26px 10px}
+.foodres{border-left:4px solid var(--sage);padding-left:12px;margin-bottom:12px}
+.hit{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.hit:first-child{border-top:0}
+.hit .dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+.link{color:#B0674A;font-weight:800;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.warn{background:var(--butter-l);border:1px solid #F0DFAE;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.chk{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1.5px solid var(--line);border-radius:12px;margin-top:8px}
+.chk input{width:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="av">🌙</div>
+  <div style="flex:1"><h1 id="hName">Lucas</h1><div class="age" id="hAge"></div></div>
+  <button class="gear" onclick="go('datos')" aria-label="Datos y copias">💾</button>
+</header>
+
+<main>
+  <!-- HOY -->
+  <section class="tab on" id="t-hoy"></section>
+  <!-- SUEÑO -->
+  <section class="tab" id="t-sueno"></section>
+  <!-- GRÁFICAS -->
+  <section class="tab" id="t-graf"></section>
+  <!-- COMIDAS -->
+  <section class="tab" id="t-comida"></section>
+  <!-- HITOS -->
+  <section class="tab" id="t-salud"></section>
+  <section class="tab" id="t-hitos"></section>
+  <!-- DATOS -->
+  <section class="tab" id="t-datos"></section>
+</main>
+
+<button class="fab" id="fab">+</button>
+
+<nav id="nav">
+  <button data-t="hoy" class="on"><span class="i">🏠</span>Hoy</button>
+  <button data-t="sueno"><span class="i">😴</span>Sueño</button>
+  <button data-t="graf"><span class="i">📊</span>Gráficas</button>
+  <button data-t="comida"><span class="i">🥕</span>Comidas</button>
+  <button data-t="salud"><span class="i">🤒</span>Salud</button>
+  <button data-t="hitos"><span class="i">⭐</span>Hitos</button>
+</nav>
+
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<div class="login" id="login"><div class="lbox"><div style="font-size:54px">🌙</div><h1 style="margin:8px 0 6px;font-size:24px">Sueño de Lucas</h1><p id="lMsg" class="muted" style="font-size:15px;margin:0 0 18px"></p><button class="btn block" id="lBtn">Entrar con Google</button></div></div>
+<div class="sheet-bg ask" id="askBg"><div class="askbox"><p></p><div class="row"><button class="btn sec n" style="flex:1">Cancelar</button><button class="btn danger y" style="flex:1">Sí</button></div></div></div>
+
+<script>
+/* ================== ESTADO ================== */
+const KEY='suenoLucas.v1';
+const DEF={baby:{name:'Lucas',birth:'2026-05-16'},sleeps:[],foods:[],milestones:[],measures:[],health:[],active:null,lastBackup:null};
+let S=load();
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.sleeps)return Object.assign(structuredClone(DEF),d);}catch(e){}return structuredClone(DEF);}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('No se pudo guardar en el navegador');}}
+let tab='hoy', sleepFilter='todos', sleepDays=14, sleepQ='', range=14, hitSeg='hitos', foodQ='';
+
+/* ================== UTILIDADES ================== */
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const P=s=>new Date(s.length===10?s+'T00:00':s);
+const toLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const nowL=()=>toLocal(new Date());
+const dk=s=>s.slice(0,10);
+const hm=s=>s.slice(11,16);
+const mins=(a,b)=>Math.round((P(b)-P(a))/60000);
+const addDays=(k,n)=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()+n);return toLocal(d).slice(0,10)};
+const todayK=()=>nowL().slice(0,10);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fd(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return h?`${h} h${r?' '+r+' min':''}`:`${r} min`}
+function fdShort(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return h?`${h}h ${pad(r)}m`:`${r}m`}
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function fDay(k){const d=P(k);const t=todayK();if(k===t)return'Hoy';if(k===addDays(t,-1))return'Ayer';return`${DIAS[d.getDay()]} ${d.getDate()} ${MES[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`}
+function fDate(k){const d=P(k);return`${d.getDate()} ${MES[d.getMonth()]} ${d.getFullYear()}`}
+function ageAt(k){
+  const b=P(S.baby.birth),d=P(k);if(d<b)return'';
+  let m=(d.getFullYear()-b.getFullYear())*12+d.getMonth()-b.getMonth();
+  let dd=d.getDate()-b.getDate();
+  if(dd<0){m--;const pm=new Date(d.getFullYear(),d.getMonth(),0).getDate();dd+=pm;}
+  if(m<=0){const w=Math.floor(dd/7);return dd<14?`${dd} días`:`${w} semanas`}
+  return `${m} ${m===1?'mes':'meses'}${dd?` y ${dd} ${dd===1?'día':'días'}`:''}`;
+}
+function ask(msg,ok,yes){const b=$('#askBg');b.querySelector('p').textContent=msg;const y=b.querySelector('.y');y.textContent=yes||'Sí';y.onclick=()=>{b.classList.remove('on');ok()};b.querySelector('.n').onclick=()=>b.classList.remove('on');b.classList.add('on')}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+const sorted=()=>[...S.sleeps].sort((a,b)=>a.start<b.start?-1:1);
+const autoType=start=>{const h=+start.slice(11,13);return(h>=19||h<5)?'noche':'siesta'};
+const nightDay=s=>(+s.start.slice(11,13)<12?addDays(dk(s.start),-1):dk(s.start));
+
+/* ================== MÉTRICAS ================== */
+function metrics(fromK,toK){
+  const sl=sorted(); const days={};
+  for(let k=fromK;k<=toK;k=addDays(k,1))days[k]={k,nap:0,night:0,naps:0,bed:null,wakeUp:null,wins:[],nightWakes:0,nightWakeRec:false,lastWin:null};
+  sl.forEach(s=>{
+    const d=mins(s.start,s.end);
+    if(s.type==='siesta'){const D=days[dk(s.start)];if(D){D.nap+=d;D.naps++;}}
+    else{
+      const nd=nightDay(s),D=days[nd];
+      if(D){D.night+=d;if(!D.bed||s.start<D.bed)D.bed=s.start;
+        if(s.wake){D.nightWakes+=(s.wakes||1);}
+        if(s.wake!==null&&s.wake!==undefined)D.nightWakeRec=true;}
+      const nx=days[addDays(nd,1)];
+      if(nx&&(!nx.wakeUp||s.end>nx.wakeUp))nx.wakeUp=s.end;
+    }
+  });
+  for(let i=1;i<sl.length;i++){
+    const a=sl[i-1],b=sl[i],g=mins(a.end,b.start);
+    if(g<5||g>600)continue;
+    const D=days[dk(a.end)];if(!D)continue;
+    D.wins.push(g);
+    if(b.type==='noche'&&+b.start.slice(11,13)>=17)D.lastWin=g;
+  }
+  return Object.values(days).map(D=>{
+    D.total=D.nap+D.night;
+    D.winAvg=D.wins.length?D.wins.reduce((a,b)=>a+b,0)/D.wins.length:null;
+    D.winMax=D.wins.length?Math.max(...D.wins):null;
+    D.awake=D.wins.reduce((a,b)=>a+b,0);
+    return D;
+  });
+}
+const avg=a=>{a=a.filter(x=>x!==null&&x!==undefined&&!isNaN(x));return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+const tMin=s=>s?(+s.slice(11,13))*60+(+s.slice(14,16)):null;
+const minToHM=m=>m===null?'—':`${pad(Math.floor(((m%1440)+1440)%1440/60))}:${pad(Math.round(((m%1440)+1440)%1440%60))}`;
+
+/* ================== CABECERA ================== */
+function renderHeader(){$('#hName').textContent=S.baby.name;$('#hAge').textContent=ageAt(todayK());document.title='Sueño de '+S.baby.name}
+
+/* ================== HOY ================== */
+function renderHoy(){
+  const sl=sorted(), now=nowL(), t=todayK();
+  const last=sl.filter(s=>s.end<=now).sort((a,b)=>a.end<b.end?-1:1).pop();
+  let h='';
+  if(S.active){
+    const m=mins(S.active.start,now);
+    h+=`<div class="card status sleep"><div class="emo">😴</div><div class="muted">${S.active.type==='noche'?'Durmiendo (noche)':'En la siesta'} desde las ${hm(S.active.start)}${dk(S.active.start)!==t?' ('+fDay(dk(S.active.start)).toLowerCase()+')':''} <button class="link" onclick="startActive(true)">✏️ cambiar</button></div>
+    <div class="big" data-live="${S.active.start}">${fdShort(m)}</div>
+    <div class="row" style="margin-top:14px"><button class="btn lav block" onclick="finishActive()">☀️ Se ha despertado</button></div>
+    <div style="margin-top:10px"><button class="link" onclick="cancelActive()">Cancelar</button></div></div>`;
+  }else{
+    const m=last?mins(last.end,now):null;
+    h+=`<div class="card status awake"><div class="emo">☀️</div><div class="muted">${last?'Despierto desde las '+hm(last.end)+(dk(last.end)!==t?' ('+fDay(dk(last.end)).toLowerCase()+')':''):'Sin registros todavía'}</div>
+    <div class="big" ${last?`data-live="${last.end}"`:''}>${m!==null?fdShort(m):'—'}</div>
+    <div class="row" style="margin-top:14px"><button class="btn block" onclick="startActive()">🌙 Empieza a dormir</button></div>
+    <div style="margin-top:10px"><button class="link" onclick="openSleep()">+ Añadir sueño a mano</button></div></div>`;
+    // previsión basada en su media
+    const M=metrics(addDays(t,-7),addDays(t,-1));
+    const aw=avg(M.map(d=>d.winAvg)), lw=avg(M.map(d=>d.lastWin));
+    if(last&&aw){
+      const evening=+now.slice(11,13)>=16&&lw;
+      const ref=evening?lw:aw; const at=new Date(P(last.end).getTime()+ref*60000);
+      h+=`<div class="card"><div class="row"><div style="font-size:26px">⏳</div><div><div style="font-weight:800">${evening?'Su última ventana antes de la noche':'Su ventana media de vigilia'} (7 días): ${fd(ref)}</div>
+      <div class="muted">Con ese ritmo, el próximo sueño sería sobre las <b>${pad(at.getHours())}:${pad(at.getMinutes())}</b></div></div></div></div>`;
+    }
+  }
+  {const eps=episodes(),e=eps[eps.length-1];if(e&&mins(e.list[e.list.length-1].datetime,now)<=2*1440){const lm=[...e.list].reverse().find(x=>x.meds),lt=[...e.temps].pop();
+    h+=`<div class="card" style="background:var(--rose-l);cursor:pointer" onclick="go('salud')"><div class="row"><div style="font-size:26px">🤒</div><div><div style="font-weight:800">Está malito desde el ${fDate(e.from)}</div><div class="muted">${lt?'Última temp. '+fT(lt.temp)+' a las '+hm(lt.datetime):''}${lt&&lm?' · ':''}${lm?esc(lm.meds)+' hace '+fdShort(mins(lm.datetime,now)):''}</div></div></div></div>`}}
+  // resumen de hoy
+  const D=metrics(addDays(t,-1),t), T=D[1], Y=D[0];
+  const todays=sl.filter(s=>dk(s.start)===t||(s.type==='noche'&&nightDay(s)===addDays(t,-1)));
+  const lastNight=sl.filter(s=>s.type==='noche'&&nightDay(s)===addDays(t,-1));
+  const nightWake=lastNight.some(s=>s.wake);
+  h+=`<h2>Resumen de hoy</h2><div class="grid2">
+   <div class="stat"><span>Siestas</span><b>${T.naps} · ${fd(T.nap)}</b></div>
+   <div class="stat"><span>Tiempo despierto</span><b>${T.awake?fd(T.awake+(S.active||!last||dk(last.end)!==t?0:mins(last.end,now))):'—'}</b></div>
+   <div class="stat"><span>Noche anterior</span><b>${Y.night?fd(Y.night):'—'}</b><span>${Y.bed?hm(Y.bed)+' → '+(T.wakeUp?hm(T.wakeUp):'?'):''}</span></div>
+   <div class="stat"><span>Despertares noche</span><b>${lastNight.length?(nightWake?(Y.nightWakes||'Sí'):'No'):'—'}</b><span>${lastNight.some(s=>s.resettled==='solo')?'se redurmió solo':lastNight.some(s=>s.resettled==='ayuda')?'con ayuda':lastNight.some(s=>s.resettled==='no')?'no se redurmió':''}</span></div>
+  </div>`;
+  h+=`<div class="card" style="margin-top:12px"><h3>Hoy en 24 h</h3>${timeline(t)}<div class="tlaxis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+  <div class="legend"><span><i style="background:var(--night)"></i>Noche</span><span><i style="background:var(--nap)"></i>Siesta</span><span><i style="background:var(--butter-l);border:1px solid #eadfb8"></i>Despierto</span></div></div>`;
+  h+=`<h2>Registros de hoy</h2><div class="card">${todays.length?todays.sort((a,b)=>a.start<b.start?1:-1).map(sleepItem).join(''):'<div class="empty">Aún no hay sueños hoy</div>'}</div>`;
+  if(!S.lastBackup||mins(S.lastBackup,now)>(CL?30:7)*1440)h+=`<div class="warn">💾 ${S.lastBackup?'Hace tiempo de tu última copia.':'Aún no has hecho ninguna copia de seguridad.'} <button class="link" onclick="go('datos')">Hacer copia</button></div>`;
+  $('#t-hoy').innerHTML=h;
+}
+function timeline(k){
+  const a=P(k+'T00:00').getTime(),b=a+864e5,n=Date.now();
+  let segs=S.sleeps.map(s=>[P(s.start).getTime(),P(s.end).getTime(),s.type]);
+  if(S.active)segs.push([P(S.active.start).getTime(),n,S.active.type]);
+  return `<div class="tl">${segs.filter(x=>x[1]>a&&x[0]<b).map(x=>{const l=(Math.max(x[0],a)-a)/864e5*100,w=(Math.min(x[1],b)-Math.max(x[0],a))/864e5*100;return`<i class="${x[2]}" style="left:${l}%;width:${w}%"></i>`}).join('')}
+  ${k===todayK()?`<i style="left:${(n-a)/864e5*100}%;width:2px;background:#B0674A"></i>`:''}</div>`;
+}
+function sleepItem(s){
+  const d=mins(s.start,s.end);
+  const res={solo:'se redurmió solo',ayuda:'se redurmió con ayuda',no:'no se redurmió'}[s.resettled]||'';
+  return `<div class="item" onclick="openSleep('${s.id}')">
+   <div class="t">${hm(s.start)} – ${hm(s.end)}</div>
+   <div class="d"><span class="pill ${s.type}">${s.type==='noche'?'🌙 Noche':'☁️ Siesta'}</span>
+   ${s.wake?`<span class="pill ${s.resettled==='no'?'no':s.resettled?'ok':'y'}">Despertó${s.wakes>1?' ×'+s.wakes:''}${res?' · '+res:''}</span>`:''}
+   ${s.notes?`<div class="n">${esc(s.notes)}</div>`:''}</div>
+   <div class="dur">${fdShort(d)}</div></div>`;
+}
+function startActive(edit){
+  const st=edit?S.active.start:nowL();let ty=edit?S.active.type:autoType(st);
+  sheet(`<h3>${edit?'Cambiar inicio':'Empieza a dormir'}</h3>
+   <div class="seg" id="aT"><button data-v="siesta">☁️ Siesta</button><button data-v="noche">🌙 Noche</button></div>
+   <label class="f">¿A qué hora se ha dormido?</label><input type="datetime-local" id="aS" value="${st}">
+   <div class="chips" style="margin-top:8px">${[0,5,10,15,30].map(m=>`<button class="chip" data-m="${m}">${m?'hace '+m+' min':'Ahora'}</button>`).join('')}</div>
+   <div class="muted" style="margin-top:10px">La hora de fin la pondrás cuando se despierte.</div>
+   <div class="row" style="margin-top:16px"><button class="btn sec" style="flex:1" onclick="closeSheet()">Cancelar</button><button class="btn lav" style="flex:1.4" id="aOk">${edit?'Guardar':'🌙 Empezar'}</button></div>`);
+  segBind('#aT',ty,v=>ty=v||ty);
+  document.querySelectorAll('.sheet [data-m]').forEach(b=>b.onclick=()=>{$('#aS').value=toLocal(new Date(Date.now()-b.dataset.m*60000));if(!edit){ty=autoType($('#aS').value);segBind('#aT',ty,v=>ty=v||ty)}});
+  $('#aS').oninput=()=>{if(!edit){ty=autoType($('#aS').value);segBind('#aT',ty,v=>ty=v||ty)}};
+  $('#aOk').onclick=()=>{const v=$('#aS').value;if(!v)return toast('Pon la hora');if(mins(nowL(),v)>2)return toast('La hora no puede ser futura');
+    S.active={start:v,type:ty};save();closeSheet();renderAll();toast(edit?'Hora cambiada ✓':'¡Dulces sueños! 🌙')};
+}
+function cancelActive(){ask('¿Cancelar el sueño en curso sin guardarlo?',()=>{S.active=null;save();renderAll()})}
+function finishActive(){openSleep(null,{start:S.active.start,end:nowL(),type:S.active.type,fromActive:true})}
+
+/* ================== FORMULARIO SUEÑO ================== */
+let F=null;
+function openSleep(id,preset){
+  const s=id?S.sleeps.find(x=>x.id===id):null;
+  F=s?{...s}:Object.assign({id:null,start:toLocal(new Date(Date.now()-60*60000)),end:nowL(),type:null,wake:false,wakes:null,resettled:null,notes:''},preset||{});
+  if(!F.type)F.type=autoType(F.start);
+  sheet(`<h3>${s?'Editar sueño':'Nuevo sueño'}</h3>
+   <div class="seg" id="fType"><button data-v="siesta">☁️ Siesta</button><button data-v="noche">🌙 Noche</button></div>
+   <label class="f">Inicio</label><input type="datetime-local" id="fS" value="${F.start}">
+   ${!s&&!F.fromActive&&!S.active?'<label class="chk"><input type="checkbox" id="fCont"> Sigue dormido (sin hora de fin)</label>':''}
+   <div id="fEndBox"><label class="f">Fin</label><input type="datetime-local" id="fE" value="${F.end}">
+   <label class="f">Duración (puedes escribirla y se ajusta el fin)</label>
+   <div class="grid2"><input type="number" id="fH" min="0" max="23" placeholder="horas" inputmode="numeric"><input type="number" id="fM" min="0" max="59" placeholder="minutos" inputmode="numeric"></div>
+   <div class="durbox" id="fDur"></div></div>
+   <label class="f" id="fWakeLbl">¿Tuvo algún despertar? <span class="muted">(opcional)</span></label>
+   <div class="seg" id="fWake"><button data-v="0">No</button><button data-v="1">Sí</button></div>
+   <div id="fWakeMore" style="display:none">
+     <label class="f">¿Cuántas veces? <span class="muted">(opcional)</span></label><input type="number" id="fWn" min="1" inputmode="numeric" value="${F.wakes||''}" placeholder="1">
+     <label class="f">¿Se redurmió?</label>
+     <div class="seg" id="fRes"><button data-v="solo">Sí, solo</button><button data-v="ayuda">Con ayuda</button><button data-v="no">No</button></div>
+   </div>
+   <label class="f">Observaciones <span class="muted">(opcional)</span></label><textarea id="fN" placeholder="Ej.: se despierta 15:10 y se mete el dedito">${esc(F.notes)}</textarea>
+   <div class="row" style="margin-top:16px">${s?`<button class="btn danger" onclick="delSleep('${s.id}')">Borrar</button>`:''}<button class="btn sec" onclick="closeSheet()" style="flex:1">Cancelar</button><button class="btn" style="flex:1.4" onclick="saveSleep()">Guardar</button></div>`);
+  segBind('#fType',F.type,v=>F.type=v);
+  segBind('#fWake',F.wake?'1':'0',v=>{F.wake=v==='1';$('#fWakeMore').style.display=F.wake?'block':'none'});
+  $('#fWakeMore').style.display=F.wake?'block':'none';
+  segBind('#fRes',F.resettled,v=>F.resettled=v,true);
+  const upd=(fromDur)=>{
+    const st=$('#fS').value;
+    if(fromDur){const m=(+$('#fH').value||0)*60+(+$('#fM').value||0);if(st&&m>0)$('#fE').value=toLocal(new Date(P(st).getTime()+m*60000));}
+    const en=$('#fE').value,m=st&&en?mins(st,en):0;
+    $('#fDur').textContent=m>0?'⏱ '+fd(m):'⚠️ El fin debe ser posterior al inicio';
+    if(!fromDur&&m>0){$('#fH').value=Math.floor(m/60);$('#fM').value=m%60;}
+  };
+  $('#fS').oninput=()=>{upd(false);if(!id&&!F.fromActive){F.type=autoType($('#fS').value);segBind('#fType',F.type,v=>F.type=v)}};
+  $('#fE').oninput=()=>upd(false);
+  if($('#fCont'))$('#fCont').onchange=()=>{const c=$('#fCont').checked;$('#fEndBox').style.display=c?'none':'block';$('#fWakeLbl').style.display=$('#fWake').style.display=c?'none':'';if(c){$('#fWakeMore').style.display='none'}};
+  $('#fH').oninput=$('#fM').oninput=()=>upd(true);
+  upd(false);
+}
+function segBind(sel,val,cb,toggle){const el=$(sel);el.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===val);b.onclick=()=>{let v=b.dataset.v;if(toggle&&b.classList.contains('on'))v=null;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));cb(v)}})}
+function saveSleep(){
+  const st=$('#fS').value,en=$('#fE').value;
+  if($('#fCont')&&$('#fCont').checked){if(!st)return toast('Pon la hora de inicio');if(mins(nowL(),st)>2)return toast('La hora no puede ser futura');
+    S.active={start:st,type:F.type};save();closeSheet();renderAll();return toast('Sigue durmiendo 🌙 Pulsa «Se ha despertado» al terminar')}
+  if(!st||!en||mins(st,en)<=0)return toast('Revisa inicio y fin');
+  if(mins(st,en)>20*60&&!F._ok20){return ask('Dura más de 20 horas. ¿Guardar igualmente?',()=>{F._ok20=true;saveSleep()},'Guardar')}
+  const o={id:F.id||uid(),start:st,end:en,type:F.type,wake:!!F.wake,wakes:F.wake&&+$('#fWn').value>0?+$('#fWn').value:null,resettled:F.wake?F.resettled:null,notes:$('#fN').value.trim()};
+  if(F.src)o.src=F.src;
+  const i=S.sleeps.findIndex(x=>x.id===o.id);if(i>=0)S.sleeps[i]=o;else S.sleeps.push(o);
+  if(F.fromActive)S.active=null;
+  save();closeSheet();renderAll();toast('Guardado ✓');
+}
+function delSleep(id){ask('¿Borrar este sueño?',()=>{S.sleeps=S.sleeps.filter(x=>x.id!==id);save();closeSheet();renderAll();toast('Borrado')},'Borrar')}
+
+/* ================== PESTAÑA SUEÑO ================== */
+function renderSueno(){
+  let sl=sorted().reverse();
+  if(sleepFilter!=='todos')sl=sl.filter(s=>sleepFilter==='despertar'?s.wake:s.type===sleepFilter);
+  if(sleepQ){const q=norm(sleepQ);sl=sl.filter(s=>norm(s.notes).includes(q))}
+  const groups={};sl.forEach(s=>{const k=s.type==='noche'?nightDay(s):dk(s.start);(groups[k]=groups[k]||[]).push(s)});
+  const keys=Object.keys(groups).sort().reverse();
+  const shown=keys.slice(0,sleepDays);
+  let h=`<div class="seg" id="sf" style="margin-top:6px"><button data-v="todos">Todos</button><button data-v="siesta">Siestas</button><button data-v="noche">Noches</button><button data-v="despertar">Despertares</button></div>
+  <input style="margin-top:10px" placeholder="🔎 Buscar en observaciones…" value="${esc(sleepQ)}" oninput="sleepQ=this.value;clearTimeout(window._sq);window._sq=setTimeout(()=>{renderSueno();const i=document.querySelector('#t-sueno input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)">
+  <div style="height:12px"></div>`;
+  if(!shown.length)h+=`<div class="card empty">No hay registros${sleepQ||sleepFilter!=='todos'?' con ese filtro':''}</div>`;
+  shown.forEach(k=>{
+    const g=groups[k].sort((a,b)=>a.start<b.start?1:-1);
+    const nap=g.filter(s=>s.type==='siesta').reduce((a,s)=>a+mins(s.start,s.end),0),nig=g.filter(s=>s.type==='noche').reduce((a,s)=>a+mins(s.start,s.end),0);
+    h+=`<div class="card"><div class="dayhead"><b>${fDay(k)}${sickDays().has(k)?' 🤒':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(sleepItem).join('')}</div>`;
+  });
+  if(keys.length>sleepDays)h+=`<button class="btn sec block" onclick="sleepDays+=14;renderSueno()">Ver más días (${keys.length-sleepDays} restantes)</button>`;
+  $('#t-sueno').innerHTML=h;
+  segBind('#sf',sleepFilter,v=>{sleepFilter=v;sleepDays=14;renderSueno()});
+}
+
+/* ================== GRÁFICAS ================== */
+function renderGraf(){
+  const all=sorted(); const t=todayK();
+  const first=all.length?dk(all[0].start):t;
+  const from=range==='all'?first:addDays(t,-(range-1));
+  const M=metrics(from,t); const done=M.filter(d=>d.k<t); // días completos para medias
+  const base=done.length?done:M;
+  const a=(f)=>avg(base.map(f));
+  let h=`<div class="seg" id="rg" style="margin-top:6px"><button data-v="7">7 d</button><button data-v="14">14 d</button><button data-v="30">30 d</button><button data-v="90">90 d</button><button data-v="all">Todo</button></div>
+  <h2>Medias del periodo <span class="muted">(días completos)</span></h2>
+  <div class="grid3">
+   <div class="stat"><span>Sueño total</span><b>${fdShort(a(d=>d.total||null)||0)}</b></div>
+   <div class="stat"><span>Noche</span><b>${fdShort(a(d=>d.night||null)||0)}</b></div>
+   <div class="stat"><span>Siestas</span><b>${fdShort(a(d=>d.nap||null)||0)}</b></div>
+   <div class="stat"><span>Nº siestas</span><b>${(a(d=>d.naps||null)||0).toFixed(1).replace('.',',')}</b></div>
+   <div class="stat"><span>Ventana media</span><b>${fdShort(a(d=>d.winAvg)||0)}</b></div>
+   <div class="stat"><span>Ventana máx.</span><b>${fdShort(a(d=>d.winMax)||0)}</b></div>
+   <div class="stat"><span>Se acuesta</span><b>${minToHM(a(d=>{const m=tMin(d.bed);return m===null?null:(m<720?m+1440:m)}))}</b></div>
+   <div class="stat"><span>Se levanta</span><b>${minToHM(a(d=>tMin(d.wakeUp)))}</b></div>
+   <div class="stat"><span>Noches con despertar</span><b>${(()=>{const r=base.filter(d=>d.night);return r.length?Math.round(r.filter(d=>d.nightWakes>0).length/r.length*100)+'%':'—'})()}</b></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>Horas de sueño por día</h3><div class="chartbox" id="c1"></div></div>
+  <div class="card"><h3>Tiempo despierto entre sueños</h3><div class="muted" style="margin-bottom:6px">Ventana media y la más larga de cada día</div><div class="chartbox" id="c2"></div></div>
+  <div class="card"><h3>Tiempo total despierto por día</h3><div class="chartbox" id="c6"></div></div>
+  <div class="card"><h3>Número de siestas</h3><div class="chartbox" id="c3"></div></div>
+  <div class="card"><h3>Hora de acostarse y de levantarse</h3><div class="chartbox" id="c4"></div></div>
+  <div class="card"><h3>Despertares nocturnos registrados</h3><div class="chartbox" id="c5"></div></div>
+  <div class="card"><h3>Mapa de sueño</h3><div class="muted" style="margin-bottom:8px">Cada fila es un día, de 0 a 24 h</div>${sleepMap(M)}
+   <div class="legend"><span><i style="background:var(--night)"></i>Noche</span><span><i style="background:var(--nap)"></i>Siesta</span><span><b style="color:#C9677A">●</b> Enfermo</span></div></div>`;
+  $('#t-graf').innerHTML=h;
+  segBind('#rg',String(range),v=>{range=v==='all'?'all':+v;renderGraf()});
+  const L=M.map(d=>{const x=P(d.k);return`${x.getDate()}/${x.getMonth()+1}`});
+  const H=v=>v===null||v===undefined?null:v/60;
+  const hf=v=>fdShort(v*60), yh=v=>Math.round(v*10)/10+' h';
+  chart('c1',{type:'bar',stacked:true,labels:L,yFmt:yh,tipFmt:hf,series:[{label:'Noche',color:'#A7B2DE',data:M.map(d=>d.night?H(d.night):null)},{label:'Siestas',color:'#F3BFA6',data:M.map(d=>d.nap?H(d.nap):null)}],total:'Total'});
+  chart('c2',{type:'line',labels:L,yFmt:yh,tipFmt:hf,zero:true,series:[{label:'Ventana media',color:'#7FB58E',data:M.map(d=>H(d.winAvg))},{label:'Ventana más larga',color:'#E3B65A',dash:true,data:M.map(d=>H(d.winMax))}]});
+  chart('c6',{type:'bar',labels:L,yFmt:yh,tipFmt:hf,series:[{label:'Despierto',color:'#F1D48A',data:M.map(d=>d.awake?H(d.awake):null)}]});
+  chart('c3',{type:'bar',labels:L,yFmt:v=>Math.round(v),tipFmt:v=>v,int:true,series:[{label:'Siestas',color:'#F3BFA6',data:M.map(d=>d.naps||null)}]});
+  const bedM=M.map(d=>{const m=tMin(d.bed);return m===null?null:(m<720?m+1440:m)/60}), wkM=M.map(d=>{const m=tMin(d.wakeUp);return m===null?null:m/60+24});
+  chart('c4',{type:'line',step:2,labels:L,yFmt:v=>minToHM(Math.round(v*60)),tipFmt:v=>minToHM(Math.round(v*60)),series:[{label:'Se acuesta',color:'#8C86C9',data:bedM},{label:'Se levanta',color:'#E39A78',data:wkM}]});
+  chart('c5',{type:'bar',labels:L,yFmt:v=>Math.round(v),tipFmt:v=>v,int:true,series:[{label:'Despertares',color:'#E9A9B4',data:M.map(d=>d.night?d.nightWakes:null)}]});
+}
+/* Gráficas SVG propias (sin librerías, funcionan sin conexión) */
+function niceTicks(lo,hi,int){if(hi===lo)hi=lo+1;const raw=(hi-lo)/4,mag=Math.pow(10,Math.floor(Math.log10(raw)));let st=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw);if(int)st=Math.max(1,Math.ceil(st));const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st,t=[];for(let v=a;v<=b+1e-9;v+=st)t.push(+v.toFixed(6));return t}
+function chart(id,o){
+  const box=document.getElementById(id);if(!box)return;
+  const W=Math.max(260,box.clientWidth),Hh=220,pl=44,pr=8,pt=10,pb=24,iw=W-pl-pr,ih=Hh-pt-pb,n=o.labels.length;
+  let vals=[];
+  if(o.type==='bar'&&o.stacked)vals=o.labels.map((_,i)=>o.series.reduce((a,s)=>a+(s.data[i]||0),0));
+  else o.series.forEach(s=>s.data.forEach(v=>{if(v!==null&&v!==undefined)vals.push(v)}));
+  if(!vals.some(v=>v)){box.innerHTML='<div class="empty">Sin datos en este periodo</div>';return}
+  let lo=o.type==='bar'||o.zero?0:Math.min(...vals),hi=Math.max(...vals);
+  if(o.type!=='bar'&&!o.zero){const p=(hi-lo)*.12||.5;lo-=p;hi+=p}
+  let ticks;if(o.step){ticks=[];for(let v=Math.floor(lo/o.step)*o.step;v<=Math.ceil(hi/o.step)*o.step+1e-9;v+=o.step)ticks.push(v)}else ticks=niceTicks(lo,hi,o.int);lo=ticks[0];hi=ticks[ticks.length-1];
+  const Y=v=>pt+ih-(v-lo)/(hi-lo)*ih,bw=iw/n,X=i=>pl+bw*i+bw/2;
+  let g=ticks.map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#F2EADF"/><text x="${pl-6}" y="${Y(t)+4}" text-anchor="end" font-size="10.5" fill="#9A8A7E">${o.yFmt(t)}</text>`).join('');
+  const every=Math.ceil(n/7);
+  o.labels.forEach((l,i)=>{if((n-1-i)%every===0)g+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="middle" font-size="10.5" fill="#9A8A7E">${l}</text>`});
+  if(o.type==='bar'){const w=Math.max(1.5,bw*.72),r=Math.min(4,w/3);
+    o.labels.forEach((_,i)=>{let base=lo;o.series.forEach(s=>{const v=s.data[i];if(!v)return;const top=o.stacked?base+v:v;const y1=Y(top),y0=Y(o.stacked?base:lo);g+=`<rect x="${X(i)-w/2}" y="${y1}" width="${w}" height="${Math.max(0,y0-y1)}" rx="${r}" fill="${s.color}"/>`;if(o.stacked)base=top})});}
+  else{o.series.forEach(s=>{let d='',pen=false;s.data.forEach((v,i)=>{if(v===null||v===undefined)return;d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});
+    g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" ${s.dash?'stroke-dasharray="5 4"':''}/>`;
+    if(n<=45)s.data.forEach((v,i)=>{if(v!==null&&v!==undefined)g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${s.color}"/>`})});}
+  const leg=o.series.length>1?`<div class="legend" style="justify-content:center">${o.series.map(s=>`<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}</div>`:'';
+  box.innerHTML=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" style="display:block;touch-action:pan-y">${g}<line class="cur" y1="${pt}" y2="${pt+ih}" stroke="#B0674A" stroke-width="1" opacity="0"/></svg><div class="ctip"></div>`+leg;
+  const svg=box.querySelector('svg'),tip=box.querySelector('.ctip'),cur=box.querySelector('.cur');
+  const show=e=>{const r=svg.getBoundingClientRect(),x=e.clientX-r.left;const i=Math.min(n-1,Math.max(0,Math.floor((x-pl)/bw)));
+    const rows=o.series.map(s=>{const v=s.data[i];return`<div><i style="background:${s.color}"></i>${s.label}: <b>${v===null||v===undefined?'—':o.tipFmt(v)}</b></div>`}).join('');
+    const tot=o.total?`<div>${o.total}: <b>${o.tipFmt(o.series.reduce((a,s)=>a+(s.data[i]||0),0))}</b></div>`:'';
+    tip.innerHTML=`<b>${o.labels[i]}</b>${rows}${tot}`;tip.style.display='block';const tx=X(i);tip.style.left=Math.min(W-tip.offsetWidth-4,Math.max(4,tx-tip.offsetWidth/2))+'px';cur.setAttribute('x1',tx);cur.setAttribute('x2',tx);cur.setAttribute('opacity',.5)};
+  svg.onpointerdown=svg.onpointermove=show;svg.onpointerleave=()=>{tip.style.display='none';cur.setAttribute('opacity',0)};
+}
+function sleepMap(M){
+  const sick=sickDays();
+  const segs=S.sleeps.map(s=>[P(s.start).getTime(),P(s.end).getTime(),s.type]);
+  const rows=[...M].reverse().map(d=>{const a=P(d.k+'T00:00').getTime(),b=a+864e5;const x=P(d.k);
+    return`<div class="r"><div class="lb">${sick.has(d.k)?'<b style="color:#C9677A">●</b> ':''}${x.getDate()}/${x.getMonth()+1}</div><div class="bar">${segs.filter(s=>s[1]>a&&s[0]<b).map(s=>`<i class="${s[2]}" style="left:${(Math.max(s[0],a)-a)/864e5*100}%;width:${(Math.min(s[1],b)-Math.max(s[0],a))/864e5*100}%"></i>`).join('')}</div></div>`}).join('');
+  return`<div class="map"><div class="grid">${[0,25,50,75,100].map(p=>`<s style="left:${p}%"></s>`).join('')}</div>${rows}</div><div class="tlaxis" style="margin-left:44px"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
+}
+
+/* ================== COMIDAS ================== */
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function ingIndex(){const m={};S.foods.forEach(f=>(f.ingredients||[]).forEach(i=>{const k=norm(i);(m[k]=m[k]||{name:i,list:[]}).list.push(f)}));Object.values(m).forEach(x=>x.list.sort((a,b)=>a.datetime<b.datetime?-1:1));return m}
+function renderComida(){
+  const idx=ingIndex(), fs=[...S.foods].sort((a,b)=>a.datetime<b.datetime?1:-1);
+  let h=`<div class="card" style="margin-top:6px"><h3>🔎 ¿Cuándo le di…?</h3><input id="fq" placeholder="Escribe un alimento: mango, pollo, lentejas…" value="${esc(foodQ)}"><div id="fqr" style="margin-top:12px"></div></div>`;
+  const ings=Object.values(idx).sort((a,b)=>a.list[0].datetime<b.list[0].datetime?-1:1);
+  h+=`<h2>Alimentos introducidos <span class="muted">(${ings.length})</span></h2><div class="card">${ings.length?`<div class="chips">${ings.map(i=>`<button class="chip" onclick="foodQ='${esc(i.name).replace(/'/g,"\\'")}';renderComida()">${esc(i.name)} <small>· ${P(i.list[0].datetime).getDate()}/${P(i.list[0].datetime).getMonth()+1}</small></button>`).join('')}</div><div class="muted" style="margin-top:8px">La fecha es la primera vez que lo tomó.</div>`:'<div class="empty">Cuando registres comidas con ingredientes aparecerán aquí</div>'}</div>`;
+  h+=`<h2>Últimas comidas</h2><div class="card">${fs.length?fs.slice(0,25).map(foodItem).join(''):'<div class="empty">Sin comidas registradas</div>'}</div>`;
+  $('#t-comida').innerHTML=h;
+  const q=$('#fq');q.oninput=()=>{foodQ=q.value;foodResults()};foodResults();
+}
+function foodItem(f){return`<div class="item" onclick="openFood('${f.id}')"><div class="t" style="min-width:70px">${P(f.datetime).getDate()}/${P(f.datetime).getMonth()+1}<div class="muted">${hm(f.datetime)}</div></div><div class="d"><b>${esc(f.dish||'Comida')}</b>${f.qty?` <span class="muted">· ${esc(f.qty)}</span>`:''}
+ ${(f.ingredients||[]).length?`<div class="chips" style="margin-top:5px">${f.ingredients.map(i=>`<span class="pill ok">${esc(i)}</span>`).join('')}</div>`:''}
+ ${f.reaction?`<div class="n">⚠️ ${esc(f.reaction)}</div>`:''}${f.notes?`<div class="n">${esc(f.notes)}</div>`:''}</div></div>`}
+function foodResults(){
+  const box=$('#fqr');const q=norm(foodQ.trim());if(!q){box.innerHTML='';return}
+  const idx=ingIndex();let h='';
+  Object.entries(idx).filter(([k])=>k.includes(q)).forEach(([k,v])=>{const f=v.list[0],l=v.list[v.list.length-1];
+    h+=`<div class="foodres"><b style="text-transform:capitalize">${esc(v.name)}</b><div>Primera vez: <b>${fDate(dk(f.datetime))}</b> <span class="muted">(con ${ageAt(dk(f.datetime))})</span></div><div>Última vez: <b>${fDate(dk(l.datetime))}</b> · ${v.list.length} ${v.list.length===1?'vez':'veces'}</div></div>`});
+  const other=S.foods.filter(f=>norm(f.dish+' '+f.notes+' '+(f.reaction||'')).includes(q)&&!(f.ingredients||[]).some(i=>norm(i).includes(q))).sort((a,b)=>a.datetime<b.datetime?1:-1);
+  if(other.length)h+=`<div class="muted" style="margin:6px 0">También aparece en el nombre u observaciones de:</div>${other.slice(0,15).map(foodItem).join('')}`;
+  box.innerHTML=h||'<div class="muted">No aparece en ningún registro todavía.</div>';
+}
+let FF=null;
+function openFood(id){
+  const f=id?S.foods.find(x=>x.id===id):null;
+  FF=f?{...f,ingredients:[...(f.ingredients||[])]}:{id:null,datetime:nowL(),dish:'',ingredients:[],qty:'',reaction:'',notes:''};
+  const dishes=[...new Set(['Puré de verduras','Papilla de fruta','Fruta','Cereales','Yogur','Pan','Huevo','Pescado',...S.foods.map(x=>x.dish).filter(Boolean)])];
+  const known=Object.values(ingIndex()).map(x=>x.name);
+  sheet(`<h3>${f?'Editar comida':'Nueva comida'}</h3>
+   <label class="f">Fecha y hora</label><input type="datetime-local" id="gD" value="${FF.datetime}">
+   <label class="f">Plato o tipo</label><input id="gP" list="dl1" value="${esc(FF.dish)}" placeholder="Puré de verduras, papilla…"><datalist id="dl1">${dishes.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+   <label class="f">Alimentos que lleva <span class="muted">(escribe y pulsa Enter o coma)</span></label>
+   <div class="chips" id="gChips" style="margin-bottom:8px"></div>
+   <input id="gI" list="dl2" placeholder="Ej.: calabacín"><datalist id="dl2">${known.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+   <label class="f">Cantidad <span class="muted">(opcional)</span></label><input id="gQ" value="${esc(FF.qty)}" placeholder="Ej.: 200 g">
+   <label class="f">Reacción <span class="muted">(opcional)</span></label><input id="gR" value="${esc(FF.reaction||'')}" placeholder="Ej.: rojeces alrededor de la boca">
+   <label class="f">Observaciones <span class="muted">(opcional)</span></label><textarea id="gN">${esc(FF.notes)}</textarea>
+   <div class="row" style="margin-top:16px">${f?`<button class="btn danger" onclick="delFood('${f.id}')">Borrar</button>`:''}<button class="btn sec" onclick="closeSheet()" style="flex:1">Cancelar</button><button class="btn sage" style="flex:1.4" onclick="saveFood()">Guardar</button></div>`);
+  const drawChips=()=>{$('#gChips').innerHTML=FF.ingredients.map((i,n)=>`<button class="chip on" onclick="FF.ingredients.splice(${n},1);this.remove()">${esc(i)}<x>✕</x></button>`).join('')};
+  const add=()=>{$('#gI').value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).forEach(x=>{if(!FF.ingredients.map(norm).includes(norm(x)))FF.ingredients.push(x)});$('#gI').value='';drawChips()};
+  $('#gI').onkeydown=e=>{if(e.key==='Enter'||e.key===','){e.preventDefault();add()}};
+  $('#gI').onchange=()=>{if(known.map(norm).includes(norm($('#gI').value)))add()};
+  $('#gI').onblur=add;
+  drawChips();
+}
+function saveFood(){
+  const v=$('#gI').value.trim();if(v)v.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).forEach(x=>{if(!FF.ingredients.map(norm).includes(norm(x)))FF.ingredients.push(x)});
+  if(!$('#gD').value)return toast('Pon la fecha');
+  if(!$('#gP').value.trim()&&!FF.ingredients.length)return toast('Indica el plato o algún alimento');
+  const o={id:FF.id||uid(),datetime:$('#gD').value,dish:$('#gP').value.trim(),ingredients:FF.ingredients,qty:$('#gQ').value.trim(),reaction:$('#gR').value.trim(),notes:$('#gN').value.trim()};
+  if(FF.src)o.src=FF.src;
+  const i=S.foods.findIndex(x=>x.id===o.id);if(i>=0)S.foods[i]=o;else S.foods.push(o);
+  save();closeSheet();renderAll();toast('Comida guardada ✓');
+}
+function delFood(id){ask('¿Borrar esta comida?',()=>{S.foods=S.foods.filter(x=>x.id!==id);save();closeSheet();renderAll()},'Borrar')}
+
+/* ================== HITOS Y MEDIDAS ================== */
+const CATS={Motor:['🤸','var(--sky-l)'],Social:['😊','var(--peach-l)'],Lenguaje:['💬','var(--lav-l)'],Dientes:['🦷','var(--butter-l)'],'Alimentación':['🥄','var(--sage-l)'],'Sueño':['🌙','var(--lav-l)'],Otro:['⭐','var(--rose-l)']};
+const SUG=[['Sostiene la cabeza','Motor'],['Primera sonrisa','Social'],['Primera carcajada','Social'],['Se da la vuelta','Motor'],['Se sienta solo','Motor'],['Primer diente','Dientes'],['Gatea','Motor'],['Se pone de pie','Motor'],['Primeros pasos','Motor'],['Dice mamá/papá','Lenguaje'],['Primera comida sólida','Alimentación'],['Duerme toda la noche','Sueño']];
+function renderHitos(){
+  let h=`<div class="seg" id="hs" style="margin-top:6px"><button data-v="hitos">⭐ Hitos</button><button data-v="medidas">📏 Peso y talla</button></div>`;
+  if(hitSeg==='hitos'){
+    const done=S.milestones.map(m=>norm(m.title));
+    h+=`<h2>Añadir rápido</h2><div class="chips">${SUG.map(([t,c])=>{const on=done.some(d=>d.includes(norm(t).split(' ').slice(0,3).join(' ')));return`<button class="chip ${on?'on':''}" onclick="openHito(null,'${t}','${c}')">${on?'✓ ':''}${t}</button>`}).join('')}</div>
+    <h2>Momentos de ${esc(S.baby.name)}</h2><div class="card">${S.milestones.length?[...S.milestones].sort((a,b)=>a.date<b.date?1:-1).map(m=>{const c=CATS[m.category]||CATS.Otro;return`<div class="hit" onclick="openHito('${m.id}')"><div class="dot" style="background:${c[1]}">${c[0]}</div><div style="flex:1"><b>${esc(m.title)}</b><div class="muted">${fDate(m.date)} · con ${ageAt(m.date)}</div>${m.notes?`<div class="n muted" style="margin-top:3px">${esc(m.notes)}</div>`:''}</div></div>`}).join(''):'<div class="empty">Aún no hay hitos</div>'}</div>`;
+  }else{
+    const ms=[...S.measures].sort((a,b)=>a.date<b.date?1:-1);
+    h+=`${ms.length?`<div class="card" style="margin-top:12px"><h3>Peso</h3><div class="chartbox" id="cm"></div></div><div class="card"><h3>Talla</h3><div class="chartbox" id="cm2"></div></div>`:''}
+    <div class="card">${ms.length?ms.map(m=>`<div class="item" onclick="openMedida('${m.id}')"><div class="t">${fDate(m.date)}<div class="muted">${ageAt(m.date)}</div></div><div class="d">${m.weight?`<b>${String(m.weight).replace('.',',')} kg</b>`:''}${m.height?` · <b>${String(m.height).replace('.',',')} cm</b>`:''}${m.head?`<div class="muted">Perímetro cefálico ${String(m.head).replace('.',',')} cm</div>`:''}${m.notes?`<div class="n">${esc(m.notes)}</div>`:''}</div></div>`).join(''):'<div class="empty">Añade peso y talla con el botón +</div>'}</div>`;
+  }
+  $('#t-hitos').innerHTML=h;
+  segBind('#hs',hitSeg,v=>{hitSeg=v;renderHitos();updFab()});
+  if(hitSeg==='medidas'&&S.measures.length){
+    const ms=[...S.measures].sort((a,b)=>a.date<b.date?-1:1),L=ms.map(m=>{const d=P(m.date);return`${d.getDate()}/${d.getMonth()+1}`});
+    const f=v=>String(Math.round(v*10)/10).replace('.',',');
+    chart('cm',{type:'line',labels:L,yFmt:f,tipFmt:v=>f(v)+' kg',series:[{label:'Peso (kg)',color:'#E39A78',data:ms.map(m=>m.weight||null)}]});
+    chart('cm2',{type:'line',labels:L,yFmt:f,tipFmt:v=>f(v)+' cm',series:[{label:'Talla (cm)',color:'#7FB58E',data:ms.map(m=>m.height||null)}]});
+  }
+}
+let HC=null;
+function openHito(id,title,cat){
+  const m=id?S.milestones.find(x=>x.id===id):null;
+  HC=m?{...m}:{id:null,date:todayK(),title:title||'',category:cat||'Motor',notes:''};
+  sheet(`<h3>${m?'Editar hito':'Nuevo hito'}</h3>
+   <label class="f">¿Qué ha pasado?</label><input id="hT" value="${esc(HC.title)}" placeholder="Ej.: Primer diente">
+   <label class="f">Fecha</label><input type="date" id="hD" value="${HC.date}">
+   <label class="f">Categoría</label><div class="chips" id="hC">${Object.keys(CATS).map(c=>`<button class="chip ${c===HC.category?'on':''}" data-c="${c}">${CATS[c][0]} ${c}</button>`).join('')}</div>
+   <label class="f">Observaciones <span class="muted">(opcional)</span></label><textarea id="hN">${esc(HC.notes)}</textarea>
+   <div class="row" style="margin-top:16px">${m?`<button class="btn danger" onclick="delHito('${m.id}')">Borrar</button>`:''}<button class="btn sec" onclick="closeSheet()" style="flex:1">Cancelar</button><button class="btn lav" style="flex:1.4" onclick="saveHito()">Guardar</button></div>`);
+  document.querySelectorAll('#hC .chip').forEach(b=>b.onclick=()=>{HC.category=b.dataset.c;document.querySelectorAll('#hC .chip').forEach(x=>x.classList.toggle('on',x===b))});
+}
+function saveHito(){const t=$('#hT').value.trim(),d=$('#hD').value;if(!t||!d)return toast('Pon título y fecha');
+  const o={id:HC.id||uid(),date:d,title:t,category:HC.category,notes:$('#hN').value.trim()};const i=S.milestones.findIndex(x=>x.id===o.id);if(i>=0)S.milestones[i]=o;else S.milestones.push(o);save();closeSheet();renderAll();toast('¡Hito guardado! ⭐')}
+function delHito(id){ask('¿Borrar este hito?',()=>{S.milestones=S.milestones.filter(x=>x.id!==id);save();closeSheet();renderAll()},'Borrar')}
+let MC=null;
+function openMedida(id){
+  const m=id?S.measures.find(x=>x.id===id):null;MC=m?{...m}:{id:null,date:todayK(),weight:'',height:'',head:'',notes:''};
+  sheet(`<h3>${m?'Editar medida':'Nueva medida'}</h3>
+   <label class="f">Fecha</label><input type="date" id="mD" value="${MC.date}">
+   <div class="grid3"><div><label class="f">Peso (kg)</label><input id="mW" inputmode="decimal" value="${MC.weight??''}" placeholder="7,8"></div><div><label class="f">Talla (cm)</label><input id="mH" inputmode="decimal" value="${MC.height??''}" placeholder="68"></div><div><label class="f">Cabeza (cm)</label><input id="mC" inputmode="decimal" value="${MC.head??''}" placeholder="43"></div></div>
+   <label class="f">Observaciones <span class="muted">(opcional)</span></label><textarea id="mN" placeholder="Ej.: revisión de los 6 meses">${esc(MC.notes)}</textarea>
+   <div class="row" style="margin-top:16px">${m?`<button class="btn danger" onclick="delMedida('${m.id}')">Borrar</button>`:''}<button class="btn sec" onclick="closeSheet()" style="flex:1">Cancelar</button><button class="btn" style="flex:1.4" onclick="saveMedida()">Guardar</button></div>`);
+}
+const num=v=>{v=String(v).replace(',','.').trim();return v&&!isNaN(+v)?+v:null};
+function saveMedida(){const o={id:MC.id||uid(),date:$('#mD').value,weight:num($('#mW').value),height:num($('#mH').value),head:num($('#mC').value),notes:$('#mN').value.trim()};
+  if(!o.date||(!o.weight&&!o.height&&!o.head))return toast('Pon la fecha y al menos una medida');
+  const i=S.measures.findIndex(x=>x.id===o.id);if(i>=0)S.measures[i]=o;else S.measures.push(o);save();closeSheet();renderAll();toast('Guardado ✓')}
+function delMedida(id){ask('¿Borrar esta medida?',()=>{S.measures=S.measures.filter(x=>x.id!==id);save();closeSheet();renderAll()},'Borrar')}
+
+/* ================== SALUD ================== */
+const SYM=['Fiebre','Tos','Mocos','Vómitos','Diarrea','Irritable','Come poco','Duerme mal','Erupción','Oídos','Ojos','Dientes','Respira con ruido','Otro'];
+const SYMI={Fiebre:'🌡️',Tos:'😮‍💨',Mocos:'🤧','Vómitos':'🤮',Diarrea:'💩',Irritable:'😣','Come poco':'🍽️','Duerme mal':'😵','Erupción':'🔴','Oídos':'👂',Ojos:'👁️',Dientes:'🦷','Respira con ruido':'🫁',Otro:'•'};
+function sickDays(){return new Set((S.health||[]).map(h=>dk(h.datetime)))}
+function episodes(){
+  const h=[...S.health].sort((a,b)=>a.datetime<b.datetime?-1:1),eps=[];
+  h.forEach(x=>{const e=eps[eps.length-1];if(e&&mins(e.list[e.list.length-1].datetime,x.datetime)<=3*1440)e.list.push(x);else eps.push({list:[x]})});
+  return eps.map((e,i)=>{const l=e.list,temps=l.filter(x=>x.temp);const sy={};l.forEach(x=>(x.symptoms||[]).forEach(s=>sy[s]=(sy[s]||0)+1));if(temps.some(x=>x.temp>=38))sy.Fiebre=sy.Fiebre||temps.filter(x=>x.temp>=38).length;
+    return{i,list:l,from:dk(l[0].datetime),to:dk(l[l.length-1].datetime),sy,maxT:temps.length?Math.max(...temps.map(x=>x.temp)):null,temps,meds:[...new Set(l.map(x=>x.meds).filter(Boolean))]}});
+}
+const fT=t=>String(t).replace('.',',')+' °C';
+function renderSalud(){
+  const eps=episodes(),now=nowL(),last=eps[eps.length-1];
+  const ongoing=last&&mins(last.list[last.list.length-1].datetime,now)<=2*1440;
+  let h='';
+  if(ongoing){
+    const days=Math.round((P(todayK())-P(last.from))/864e5)+1;
+    const lastT=[...last.temps].pop(),lastM=[...last.list].reverse().find(x=>x.meds);
+    const recent=[...new Set(last.list.filter(x=>mins(x.datetime,now)<=1440).flatMap(x=>x.symptoms||[]))];
+    h+=`<div class="card status" style="background:linear-gradient(160deg,var(--rose-l),var(--peach-l));margin-top:6px"><div class="emo">🤒</div>
+     <div class="big" style="font-size:26px">Día ${days} de malestar</div><div class="muted">Desde el ${fDate(last.from)}</div>
+     ${recent.length?`<div class="chips" style="justify-content:center;margin-top:12px">${recent.map(s=>`<span class="pill no">${SYMI[s]||'•'} ${esc(s)}</span>`).join('')}</div>`:''}
+     <div class="grid2" style="margin-top:14px;text-align:left">
+      <div class="stat"><span>Última temperatura</span><b>${lastT?fT(lastT.temp):'—'}</b><span>${lastT?fDay(dk(lastT.datetime))+' '+hm(lastT.datetime):''}</span></div>
+      <div class="stat"><span>Última medicina</span><b style="font-size:16px">${lastM?esc(lastM.meds)+(lastM.dose?' · '+esc(lastM.dose):''):'—'}</b><span>${lastM?`hace <span data-live="${lastM.datetime}">${fdShort(mins(lastM.datetime,now))}</span> (${hm(lastM.datetime)})`:''}</span></div>
+     </div>
+     <button class="btn block" style="margin-top:14px" onclick="openSalud()">+ Apuntar ahora</button></div>`;
+  }else{
+    h+=`<div class="card status awake" style="margin-top:6px"><div class="emo">💚</div><div style="font-weight:800;font-size:18px;margin-top:6px">Sin síntomas en los últimos días</div>
+     ${last?`<div class="muted">Último episodio: ${fDate(last.from)}${last.to!==last.from?' – '+fDate(last.to):''}</div>`:''}
+     <button class="btn block" style="margin-top:14px" onclick="openSalud()">🤒 Apuntar síntomas</button></div>`;
+  }
+  if(eps.length){
+    const lastF=[...S.health].filter(x=>(x.symptoms||[]).includes('Fiebre')||x.temp>=38).sort((a,b)=>a.datetime<b.datetime?1:-1)[0];
+    h+=`<div class="grid3" style="margin-top:12px"><div class="stat"><span>Episodios</span><b>${eps.length}</b></div><div class="stat"><span>Última fiebre</span><b style="font-size:15px">${lastF?fDate(dk(lastF.datetime)):'—'}</b></div><div class="stat"><span>Días con síntomas</span><b>${sickDays().size}</b></div></div>`;
+  }
+  h+=`<h2>Episodios</h2>`;
+  if(!eps.length)h+=`<div class="card empty">Cuando apuntes síntomas se agruparán aquí por episodios (catarro, gastroenteritis…)</div>`;
+  [...eps].reverse().forEach((e,n)=>{
+    const days=Math.round((P(e.to)-P(e.from))/864e5)+1,cur=ongoing&&n===0;
+    h+=`<div class="card"><div class="dayhead"><b>${fDate(e.from)}${e.to!==e.from?' – '+fDate(e.to):''}</b><span class="muted">${days} ${days===1?'día':'días'}${cur?' · <span class="pill no">en curso</span>':''}</span></div>
+     <div class="chips" style="margin:6px 0">${Object.entries(e.sy).sort((a,b)=>b[1]-a[1]).map(([s,c])=>`<span class="pill y">${SYMI[s]||'•'} ${esc(s)}${c>1?' ×'+c:''}</span>`).join('')}</div>
+     ${e.maxT?`<div class="muted">Máxima: <b style="color:${e.maxT>=38?'#9B3B4C':'inherit'}">${fT(e.maxT)}</b></div>`:''}
+     ${e.meds.length?`<div class="muted">Medicación: ${e.meds.map(esc).join(', ')}</div>`:''}
+     ${e.temps.length>=2?`<div class="chartbox" id="tc${e.i}" style="min-height:180px;margin-top:8px"></div>`:''}
+     <details ${cur?'open':''} style="margin-top:8px"><summary class="link" style="list-style:none">${e.list.length} ${e.list.length===1?'apunte':'apuntes'} ▾</summary>
+     ${[...e.list].reverse().map(saludItem).join('')}</details></div>`;
+  });
+  $('#t-salud').innerHTML=h;
+  eps.forEach(e=>{if(e.temps.length>=2)chart('tc'+e.i,{type:'line',labels:e.temps.map(x=>{const d=P(x.datetime);return`${d.getDate()}/${d.getMonth()+1} ${hm(x.datetime)}`}),yFmt:v=>String(Math.round(v*10)/10).replace('.',','),tipFmt:fT,series:[{label:'Temperatura',color:'#D98394',data:e.temps.map(x=>x.temp)}]})});
+}
+function saludItem(x){
+  return`<div class="item" onclick="openSalud('${x.id}')"><div class="t" style="min-width:70px">${P(x.datetime).getDate()}/${P(x.datetime).getMonth()+1}<div class="muted">${hm(x.datetime)}</div></div>
+   <div class="d">${(x.symptoms||[]).length?`<div class="chips">${x.symptoms.map(s=>`<span class="pill y">${SYMI[s]||'•'} ${esc(s)}</span>`).join('')}</div>`:''}
+   ${x.temp?`<div style="margin-top:4px">🌡️ <b style="color:${x.temp>=38?'#9B3B4C':'inherit'}">${fT(x.temp)}</b></div>`:''}
+   ${x.meds?`<div style="margin-top:4px">💊 <b>${esc(x.meds)}</b>${x.dose?' · '+esc(x.dose):''}</div>`:''}
+   ${x.notes?`<div class="n">${esc(x.notes)}</div>`:''}</div></div>`;
+}
+let HS=null;
+function openSalud(id){
+  const x=id?S.health.find(y=>y.id===id):null;
+  HS=x?{...x,symptoms:[...(x.symptoms||[])]}:{id:null,datetime:nowL(),symptoms:[],temp:null,meds:'',dose:'',notes:''};
+  const meds=[...new Set(S.health.map(y=>y.meds).filter(Boolean))];
+  sheet(`<h3>${x?'Editar apunte':'¿Qué le pasa?'}</h3>
+   <label class="f">Fecha y hora</label><input type="datetime-local" id="sD" value="${HS.datetime}">
+   <label class="f">Síntomas</label><div class="chips" id="sSy"></div>
+   <div id="sOw" style="display:none;margin-top:8px"><div class="row"><input id="sO" placeholder="Ej.: ronquera"><button class="btn sm sage" onclick="addOtro()">Añadir</button></div></div>
+   <label class="f">Temperatura (°C) <span class="muted">(opcional)</span></label><input id="sT" inputmode="decimal" placeholder="37,8" value="${HS.temp?String(HS.temp).replace('.',','):''}">
+   <div class="grid2"><div><label class="f">Medicina <span class="muted">(opcional)</span></label><input id="sM" list="dlm" value="${esc(HS.meds)}" placeholder="Nombre"><datalist id="dlm">${meds.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></div>
+   <div><label class="f">Dosis <span class="muted">(opcional)</span></label><input id="sDo" value="${esc(HS.dose||'')}" placeholder="Ej.: 2,5 ml"></div></div>
+   <label class="f">Observaciones <span class="muted">(opcional)</span></label><textarea id="sN" placeholder="Ej.: mocos verdes, le cuesta respirar al mamar">${esc(HS.notes)}</textarea>
+   <div class="row" style="margin-top:16px">${x?`<button class="btn danger" onclick="delSalud('${x.id}')">Borrar</button>`:''}<button class="btn sec" onclick="closeSheet()" style="flex:1">Cancelar</button><button class="btn" style="flex:1.4" onclick="saveSalud()">Guardar</button></div>`);
+  drawSy();
+  $('#sO').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addOtro()}};
+}
+function drawSy(){
+  const base=SYM.filter(x=>x!=='Otro'),low=base.map(norm);
+  const custom=[...new Set([...S.health.flatMap(y=>y.symptoms||[]),...HS.symptoms])].filter(x=>x!=='Otro'&&!low.includes(norm(x)));
+  const otroOn=$('#sOw').style.display!=='none';
+  $('#sSy').innerHTML=[...base,...custom].map(x=>`<button class="chip ${HS.symptoms.includes(x)?'on':''}" data-s="${esc(x)}">${SYMI[x]||'•'} ${esc(x)}</button>`).join('')+`<button class="chip ${otroOn?'on':''}" data-o="1">✏️ Otro…</button>`;
+  document.querySelectorAll('#sSy .chip').forEach(b=>b.onclick=()=>{
+    if(b.dataset.o){const w=$('#sOw'),show=w.style.display==='none';w.style.display=show?'block':'none';b.classList.toggle('on',show);if(show)$('#sO').focus();return}
+    const v=b.dataset.s,i=HS.symptoms.indexOf(v);if(i>=0)HS.symptoms.splice(i,1);else HS.symptoms.push(v);b.classList.toggle('on',i<0)});
+}
+function addOtro(){
+  const v=$('#sO').value.trim();if(!v)return;
+  const t=v.charAt(0).toUpperCase()+v.slice(1);
+  const ex=[...SYM,...S.health.flatMap(y=>y.symptoms||[]),...HS.symptoms].find(x=>norm(x)===norm(t))||t;
+  if(!HS.symptoms.includes(ex))HS.symptoms.push(ex);
+  $('#sO').value='';drawSy();
+}
+function saveSalud(){
+  if($('#sO').value.trim())addOtro();
+  const t=num($('#sT').value);
+  if(t!==null&&(t<34||t>43))return toast('Revisa la temperatura');
+  const o={id:HS.id||uid(),datetime:$('#sD').value,symptoms:HS.symptoms,temp:t,meds:$('#sM').value.trim(),dose:$('#sDo').value.trim(),notes:$('#sN').value.trim()};
+  if(t>=38&&!o.symptoms.includes('Fiebre'))o.symptoms.unshift('Fiebre');
+  if(!o.datetime)return toast('Pon la fecha');
+  if(!o.symptoms.length&&!o.temp&&!o.meds&&!o.notes)return toast('Marca algún síntoma o apunta algo');
+  const i=S.health.findIndex(y=>y.id===o.id);if(i>=0)S.health[i]=o;else S.health.push(o);
+  save();closeSheet();renderAll();toast('Apuntado ✓');
+}
+function delSalud(id){ask('¿Borrar este apunte?',()=>{S.health=S.health.filter(y=>y.id!==id);save();closeSheet();renderAll()},'Borrar')}
+
+/* ================== NUBE (Firebase) ================== */
+const LISTS=['sleeps','foods','milestones','measures','health'];
+const ALLOWED=['salas90rosalia@gmail.com','miguel.salas86@gmail.com','garcia.alcant@gmail.com','susurro4890@gmail.com'];
+let CL=null,cloudUser=null,cloudReady=false,cloudPending=false,synced=null,syncedMeta=null,gotFirst=new Set(),_rt=null,_subscribed=false;
+const metaOf=()=>JSON.stringify({baby:S.baby,active:S.active||null});
+function save(){saveLocal();if(cloudReady)pushDiff()}
+function pushDiff(){
+  const ops=[];
+  LISTS.forEach(l=>{const m=synced[l],seen=new Set();
+    (S[l]||[]).forEach(x=>{const j=JSON.stringify(x);seen.add(x.id);if(m.get(x.id)!==j){ops.push({list:l,id:x.id,data:JSON.parse(j)});m.set(x.id,j)}});
+    [...m.keys()].forEach(id=>{if(!seen.has(id)){ops.push({list:l,id,del:true});m.delete(id)}})});
+  const mj=metaOf();if(mj!==syncedMeta){ops.push({meta:true,data:JSON.parse(mj)});syncedMeta=mj}
+  if(ops.length){cloudPending=true;CL.write(ops).catch(e=>{console.error(e);toast('No se pudo guardar en la nube')})}
+}
+window.cloudStart=api=>{
+  CL=api;synced=Object.fromEntries(LISTS.map(l=>[l,new Map()]));showLogin('loading');
+  api.onAuth(u=>{cloudUser=u;
+    if(!u)return showLogin();
+    if(!ALLOWED.includes((u.email||'').toLowerCase()))return showLogin('denied');
+    hideLogin();startSync()});
+};
+window.cloudFail=()=>toast('Sin conexión: no se pudo conectar con la nube');
+async function startSync(){
+  if(_subscribed)return;
+  if(!S.cloudOnce){
+    let empty;
+    try{empty=await CL.remoteEmpty()}catch(e){console.error(e);toast('La primera vez necesitas conexión. Reintentando…');setTimeout(startSync,15000);return}
+    if(empty&&LISTS.some(l=>S[l].length)){cloudReady=true;pushDiff();toast('Subiendo tus datos a la nube… ☁️')}
+    S.cloudOnce=true;saveLocal();
+  }
+  _subscribed=true;
+  CL.subscribe(onList,onMeta,md=>{cloudPending=md.hasPendingWrites;if(tab==='datos')schedRender()});
+}
+function checkReady(){if(!cloudReady&&gotFirst.size===LISTS.length+1){cloudReady=true;pushDiff()}}
+function onList(l,items){S[l]=items;synced[l]=new Map(items.map(x=>[x.id,JSON.stringify(x)]));gotFirst.add(l);checkReady();saveLocal();schedRender()}
+function onMeta(m){
+  if(m){if(m.baby)S.baby=m.baby;S.active=m.active||null;syncedMeta=metaOf()}else syncedMeta=null;
+  gotFirst.add('meta');checkReady();saveLocal();schedRender();
+}
+function schedRender(){clearTimeout(_rt);_rt=setTimeout(()=>{const a=document.activeElement;
+  if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('main').contains(a)){renderHeader();return}
+  renderAll()},150)}
+function showLogin(mode){
+  const L=$('#login');L.classList.add('on');const msg=$('#lMsg'),b=$('#lBtn');
+  if(mode==='loading'){msg.textContent='Conectando…';b.style.display='none';return}
+  b.style.display='';
+  if(mode==='denied'){msg.textContent=`La cuenta ${cloudUser.email} no tiene acceso a los datos de ${S.baby.name}.`;b.textContent='Usar otra cuenta';b.onclick=async()=>{await CL.logout();CL.login().catch(e=>toast('No se pudo entrar'))};return}
+  msg.textContent='Entra con tu cuenta de Google para ver y apuntar los datos compartidos.';b.textContent='Entrar con Google';
+  b.onclick=()=>CL.login().catch(e=>{console.error(e);toast(e.code==='auth/unauthorized-domain'?'Falta autorizar este dominio en Firebase':'No se pudo entrar')});
+}
+function hideLogin(){$('#login').classList.remove('on')}
+function cloudCard(){
+  if(!CL)return`<div class="card"><b>📱 Solo en este dispositivo</b><div class="muted" style="margin-top:4px">La sincronización en la nube no está configurada.</div></div>`;
+  const st=!navigator.onLine?'📴 Sin conexión: los cambios se subirán al volver':cloudPending?'⏳ Subiendo cambios…':cloudReady?'✅ Todo sincronizado':'⏳ Cargando datos…';
+  return`<div class="card"><b>☁️ Datos compartidos en la nube</b><div style="margin-top:6px">${st}</div>
+   <div class="muted" style="margin-top:6px">Conectado como <b>${esc(cloudUser?cloudUser.email:'')}</b></div>
+   <details style="margin-top:8px"><summary class="link" style="list-style:none">Personas con acceso ▾</summary><div class="muted" style="margin-top:6px">${ALLOWED.map(esc).join('<br>')}</div></details>
+   <button class="btn sec block" style="margin-top:12px" onclick="ask('¿Cerrar sesión en este dispositivo?',async()=>{await CL.logout();location.reload()},'Cerrar sesión')">Cerrar sesión</button></div>`;
+}
+addEventListener('online',()=>{if(tab==='datos')renderDatos()});addEventListener('offline',()=>{if(tab==='datos')renderDatos()});
+
+/* ================== DATOS ================== */
+function renderDatos(){
+  $('#t-datos').innerHTML=`
+  <h2>Sincronización</h2>${cloudCard()}
+  <h2>Copia de seguridad</h2>
+  <div class="card"><div class="muted" style="margin-bottom:10px">${CL?'Los datos están en la nube, pero conviene tener también una copia propia de vez en cuando.':'Los datos se guardan solo en este navegador. Haz copias a menudo y guárdalas en Drive, iCloud o el correo.'}<br>Última copia: <b>${S.lastBackup?fDay(dk(S.lastBackup))+' '+hm(S.lastBackup):'nunca'}</b></div>
+   <button class="btn block" onclick="exportJSON()">⬇️ Exportar copia (.json)</button>
+   ${navigator.canShare?'<button class="btn sec block" style="margin-top:8px" onclick="exportJSON(true)">📤 Compartir copia</button>':''}
+   <button class="btn sec block" style="margin-top:8px" onclick="copyJSON()">📋 Copiar copia (texto)</button>
+   <button class="btn sec block" style="margin-top:8px" onclick="exportCSV()">📄 Exportar sueño en CSV (Excel)</button></div>
+  <h2>Importar datos</h2>
+  <div class="card"><div class="muted">Carga una copia de esta app o el archivo convertido desde Baby Tracker.</div>
+   <div class="seg" id="imode" style="margin-top:10px"><button data-v="merge">Añadir a lo que hay</button><button data-v="replace">Reemplazar todo</button></div>
+   <input type="file" id="ifile" accept=".json,application/json" style="display:none" onchange="importJSON(this)">
+   <button class="btn sage block" style="margin-top:10px" onclick="$('#ifile').click()">⬆️ Elegir archivo</button>
+   <button class="btn sec block" style="margin-top:8px" onclick="pasteImport()">📋 Pegar copia (texto)</button></div>
+  <h2>Datos del bebé</h2>
+  <div class="card"><div class="grid2"><div><label class="f" style="margin-top:0">Nombre</label><input id="bN" value="${esc(S.baby.name)}"></div><div><label class="f" style="margin-top:0">Nacimiento</label><input type="date" id="bB" value="${S.baby.birth}"></div></div>
+   <button class="btn sec block" style="margin-top:12px" onclick="S.baby.name=$('#bN').value.trim()||'Bebé';S.baby.birth=$('#bB').value||S.baby.birth;save();renderAll();toast('Guardado ✓')">Guardar</button></div>
+  <h2>Resumen</h2>
+  <div class="grid2"><div class="stat"><span>Sueños</span><b>${S.sleeps.length}</b></div><div class="stat"><span>Comidas</span><b>${S.foods.length}</b></div><div class="stat"><span>Hitos</span><b>${S.milestones.length}</b></div><div class="stat"><span>Medidas</span><b>${S.measures.length}</b></div><div class="stat"><span>Apuntes de salud</span><b>${S.health.length}</b></div></div>
+  <div style="margin-top:22px"><button class="btn danger block" onclick="wipe()">🗑️ Borrar todos los datos</button></div>
+  <div class="muted" style="text-align:center;margin:16px 0">Sueño de ${esc(S.baby.name)} · v1</div>`;
+  segBind('#imode',window._imode||'merge',v=>window._imode=v||'merge');
+}
+function payload(){return{app:'sueno-lucas',version:1,exported:nowL(),baby:S.baby,sleeps:S.sleeps,foods:S.foods,milestones:S.milestones,measures:S.measures,health:S.health}}
+async function exportJSON(share){
+  const name=`${S.baby.name}_copia_${todayK()}.json`;
+  const blob=new Blob([JSON.stringify(payload(),null,1)],{type:'application/json'});
+  if(share){try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});S.lastBackup=nowL();save();renderAll();return}}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  S.lastBackup=nowL();save();renderAll();toast('Copia descargada ✓');
+}
+async function copyJSON(){try{await navigator.clipboard.writeText(JSON.stringify(payload()));S.lastBackup=nowL();save();renderAll();toast('Copia copiada: pégala en una nota o correo')}catch(e){toast('No se pudo copiar')}}
+function exportCSV(){
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const rows=[['Tipo','Inicio','Fin','Duración (min)','Despertó','Nº despertares','Se redurmió','Observaciones'].join(';')].concat(sorted().map(s=>[s.type,s.start.replace('T',' '),s.end.replace('T',' '),mins(s.start,s.end),s.wake?'sí':s.wake===false?'no':'',s.wakes||'',{solo:'sí, solo',ayuda:'con ayuda',no:'no'}[s.resettled]||'',q(s.notes)].join(';')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.join('\n')],{type:'text/csv'}));a.download=`${S.baby.name}_sueno_${todayK()}.csv`;document.body.appendChild(a);a.click();a.remove();
+}
+function importJSON(inp){
+  const file=inp.files[0];if(!file)return;const r=new FileReader();
+  r.onload=()=>{try{importText(r.result)}catch(e){toast('Ese archivo no es una copia válida')}finally{inp.value=''}};
+  r.readAsText(file);
+}
+function importText(txt){
+    const d=JSON.parse(txt);if(!d||!Array.isArray(d.sleeps))throw 0;
+    const mode=window._imode||'merge';
+    const lists=['sleeps','foods','milestones','measures','health'];
+    if(mode==='replace'){return ask('Se borrará lo que hay y se cargará la copia. ¿Seguro?',()=>{lists.forEach(k=>S[k]=(d[k]||[]).map(x=>({...x,id:x.id||uid()})));if(d.baby)S.baby=d.baby;save();renderAll();toast('Copia cargada ✓')},'Reemplazar')}
+    else{let n=0;lists.forEach(k=>{const ids=new Set(S[k].map(x=>x.id));(d[k]||[]).forEach(x=>{if(x.id&&ids.has(x.id)){const i=S[k].findIndex(y=>y.id===x.id);S[k][i]=x}else{S[k].push({...x,id:x.id||uid()});n++}})});
+      if(d.baby&&!S.sleeps.length)S.baby=d.baby;toast(`Importado: ${n} registros nuevos`);}
+    save();renderAll();
+}
+function pasteImport(){sheet(`<h3>Pegar copia</h3><div class="muted">Pega aquí el texto de una copia hecha con «Copiar copia».</div><textarea id="pT" style="min-height:160px;margin-top:10px"></textarea><div class="row" style="margin-top:14px"><button class="btn sec" style="flex:1" onclick="closeSheet()">Cancelar</button><button class="btn sage" style="flex:1.4" onclick="try{importText($('#pT').value);closeSheet()}catch(e){toast('El texto no es una copia válida')}">Importar</button></div>`)}
+function wipe(){ask('¿Borrar TODOS los datos? No se puede deshacer; haz antes una copia.',()=>{const o=S.cloudOnce;S=structuredClone(DEF);S.cloudOnce=o;save();renderAll();toast('Datos borrados')},'Borrar todo')}
+
+/* ================== HOJA MODAL / NAVEGACIÓN ================== */
+function sheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheetBg').classList.add('on');$('#sheet').scrollTop=0}
+function closeSheet(){$('#sheetBg').classList.remove('on')}
+$('#sheetBg').onclick=e=>{if(e.target.id==='sheetBg')closeSheet()};
+function go(t){tab=t;document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+(t)));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));render(t);updFab();window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+function updFab(){const f=$('#fab');f.classList.toggle('on',['sueno','comida','salud','hitos'].includes(tab))}
+$('#fab').onclick=()=>{if(tab==='sueno')openSleep();else if(tab==='comida')openFood();else if(tab==='salud')openSalud();else if(tab==='hitos')hitSeg==='hitos'?openHito():openMedida()};
+function render(t){({hoy:renderHoy,sueno:renderSueno,graf:renderGraf,comida:renderComida,salud:renderSalud,hitos:renderHitos,datos:renderDatos})[t]()}
+function renderAll(){renderHeader();render(tab)}
+// contadores en vivo
+setInterval(()=>{document.querySelectorAll('[data-live]').forEach(e=>e.textContent=fdShort(mins(e.dataset.live,nowL())))},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='hoy')renderHoy()});
+renderAll();updFab();
+</script>
+<script type="module">
+/* ↓↓↓ Pega aquí la configuración de Firebase (entre las llaves) ↓↓↓ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDTLTtKZKJU_0woZhOCmdsJkwIoez0cN1s",
+  authDomain: "sleep-c8295.firebaseapp.com",
+  projectId: "sleep-c8295",
+  storageBucket: "sleep-c8295.firebasestorage.app",
+  messagingSenderId: "801446377539",
+  appId: "1:801446377539:web:d0a63d6320cfb212effcf6"
+};
+/* ↑↑↑ ---------------------------------------------------------- ↑↑↑ */
+if (FIREBASE_CONFIG) {
+  try {
+    const B = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const [{ initializeApp }, A, F] = await Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-auth.js'), import(B + 'firebase-firestore.js')]);
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = A.getAuth(app);
+    let db;
+    try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+    catch (e) { db = F.getFirestore(app); }
+    const R = ['bebes', 'lucas'];
+    const LISTS = ['sleeps', 'foods', 'milestones', 'measures', 'health'];
+    window.cloudStart({
+      onAuth: cb => A.onAuthStateChanged(auth, cb),
+      login: async () => {
+        const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+        try { await A.signInWithPopup(auth, p); }
+        catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) await A.signInWithRedirect(auth, p); else throw e; }
+      },
+      logout: () => A.signOut(auth),
+      remoteEmpty: async () => {
+        const a = await F.getDocsFromServer(F.query(F.collection(db, ...R, 'sleeps'), F.limit(1)));
+        const m = await F.getDocFromServer(F.doc(db, ...R, 'meta', 'estado'));
+        return a.empty && !m.exists();
+      },
+      subscribe: (onList, onMeta, onStatus) => {
+        LISTS.forEach(l => F.onSnapshot(F.collection(db, ...R, l), { includeMetadataChanges: true }, s => { onList(l, s.docs.map(d => d.data())); onStatus(s.metadata); }, e => console.error(e)));
+        F.onSnapshot(F.doc(db, ...R, 'meta', 'estado'), s => onMeta(s.exists() ? s.data() : null), e => console.error(e));
+      },
+      write: async ops => {
+        for (let i = 0; i < ops.length; i += 400) {
+          const b = F.writeBatch(db);
+          ops.slice(i, i + 400).forEach(o => { const r = o.meta ? F.doc(db, ...R, 'meta', 'estado') : F.doc(db, ...R, o.list, o.id); o.del ? b.delete(r) : b.set(r, o.data); });
+          await b.commit();
+        }
+      }
+    });
+  } catch (e) { console.error(e); window.cloudFail && window.cloudFail(); }
+}
+</script>
+</body>
+</html>
