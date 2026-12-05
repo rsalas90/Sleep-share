@@ -248,6 +248,19 @@ const minToHM=m=>m===null?'—':`${pad(Math.floor(((m%1440)+1440)%1440/60))}:${p
 function renderHeader(){$('#hName').textContent=S.baby.name;$('#hAge').textContent=ageAt(todayK());document.title='Sueño de '+S.baby.name}
 
 /* ================== HOY ================== */
+function nextRest(last,now,t){
+  if(!last)return null;
+  const M=metrics(addDays(t,-7),addDays(t,-1)).filter(d=>d.wins.length);if(!M.length)return null;
+  const T=metrics(t,t)[0],h=+now.slice(11,13),hEnd=+last.end.slice(11,13);
+  const napsAvg=avg(M.map(d=>d.naps))||0;
+  const night=h>=19||hEnd>=17||(T.naps>=Math.round(napsAvg)&&hEnd>=14);
+  let win=night?avg(M.map(d=>d.lastWin)):avg(M.map(d=>d.wins[T.wins.length]??null));
+  if(!win)win=avg(M.map(d=>d.winAvg));if(!win)return null;
+  const ty=night?'noche':'siesta',from=addDays(t,-14);
+  const lat=avg(S.sleeps.filter(s=>s.laid&&s.type===ty&&dk(s.start)>=from).map(s=>mins(s.laid,s.start)).filter(x=>x>=0&&x<=240));
+  const sl=new Date(P(last.end).getTime()+win*60000),sleep=toLocal(sl);
+  return{night,win,lat,sleep,lay:lat?toLocal(new Date(sl.getTime()-lat*60000)):null};
+}
 function renderHoy(){
   const sl=sorted(), now=nowL(), t=todayK();
   const last=sl.filter(s=>s.end<=now).sort((a,b)=>a.end<b.end?-1:1).pop();
@@ -257,7 +270,6 @@ function renderHoy(){
     h+=`<div class="card status sleep"><div class="emo">😴</div><div class="muted">${S.active.type==='noche'?'Durmiendo (noche)':'En la siesta'} desde las ${hm(S.active.start)}${dk(S.active.start)!==t?' ('+fDay(dk(S.active.start)).toLowerCase()+')':''} <button class="link" onclick="startActive(true)">✏️ editar</button></div>
     ${S.active.laid?`<div class="muted" style="margin-top:4px">🛏 Acostado a las ${hm(S.active.laid)} · tardó ${fd(mins(S.active.laid,S.active.start))} en dormirse</div>`:''}
     <div class="big" data-live="${S.active.start}">${fdShort(m)}</div>
-    ${S.active.notes?`<div class="n" style="font-size:14px;color:var(--ink);margin-top:4px">📝 ${esc(S.active.notes)}</div>`:''}
     <div class="row" style="margin-top:14px"><button class="btn lav block" onclick="finishActive()">☀️ Se ha despertado</button></div>
     <div style="margin-top:10px"><button class="link" onclick="cancelActive()">Cancelar</button></div></div>`;
   }else{
@@ -266,15 +278,14 @@ function renderHoy(){
     <div class="big" ${last?`data-live="${last.end}"`:''}>${m!==null?fdShort(m):'—'}</div>
     <div class="row" style="margin-top:14px"><button class="btn block" onclick="startActive()">🌙 Empieza a dormir</button></div>
     <div style="margin-top:10px"><button class="link" onclick="openSleep()">+ Añadir sueño a mano</button></div></div>`;
-    // previsión basada en su media
-    const M=metrics(addDays(t,-7),addDays(t,-1));
-    const aw=avg(M.map(d=>d.winAvg)), lw=avg(M.map(d=>d.lastWin));
-    if(last&&aw){
-      const evening=+now.slice(11,13)>=16&&lw;
-      const ref=evening?lw:aw; const at=new Date(P(last.end).getTime()+ref*60000);
-      h+=`<div class="card"><div class="row"><div style="font-size:26px">⏳</div><div><div style="font-weight:800">${evening?'Su última ventana antes de la noche':'Su ventana media de vigilia'} (7 días): ${fd(ref)}</div>
-      <div class="muted">Con ese ritmo, el próximo sueño sería sobre las <b>${pad(at.getHours())}:${pad(at.getMinutes())}</b></div></div></div></div>`;
-    }
+    const R=nextRest(last,now,t);
+    if(R){const late=mins(R.sleep,now);
+      h+=`<div class="card" style="background:var(--peach-l);border-color:#F6D6C6">
+       <div class="row" style="justify-content:space-between"><b style="font-size:17px">💤 Próximo descanso</b><span class="pill ${R.night?'noche':'siesta'}" style="background:#fff">${R.night?'🌙 Noche':'☁️ Siesta'}</span></div>
+       <div class="row" style="margin-top:12px;align-items:flex-end">
+        ${R.lay?`<div style="flex:1"><div class="muted">Empieza a dormirle</div><div style="font-size:28px;font-weight:800">${hm(R.lay)}</div></div><div style="color:var(--soft);font-size:20px;padding-bottom:6px">→</div>`:''}
+        <div style="flex:1;${R.lay?'text-align:right':''}"><div class="muted">Dormido sobre las</div><div style="font-size:28px;font-weight:800">${hm(R.sleep)}</div></div></div>
+       <div class="muted" style="margin-top:8px">${late>0?`⏰ Ya ha pasado su hora habitual (hace ${fd(late)}). `:''}Ventana de ${fd(R.win)}${R.lat?` · suele tardar ${fd(R.lat)} en dormirse`:''}, según sus últimos 7 días.</div></div>`;}
   }
   {const eps=episodes(),e=eps[eps.length-1];if(e&&mins(e.list[e.list.length-1].datetime,now)<=2*1440){const lm=[...e.list].reverse().find(x=>x.meds),lt=[...e.temps].pop();
     h+=`<div class="card" style="background:var(--rose-l);cursor:pointer" onclick="go('salud')"><div class="row"><div style="font-size:26px">🤒</div><div><div style="font-weight:800">Está malito desde el ${fDate(e.from)}</div><div class="muted">${lt?'Última temp. '+fT(lt.temp)+' a las '+hm(lt.datetime):''}${lt&&lm?' · ':''}${lm?esc(lm.meds)+' hace '+fdShort(mins(lm.datetime,now)):''}</div></div></div></div>`}}
@@ -282,16 +293,14 @@ function renderHoy(){
   const D=metrics(addDays(t,-1),t), T=D[1], Y=D[0];
   const todays=sl.filter(s=>dk(s.start)===t||(s.type==='noche'&&nightDay(s)===addDays(t,-1)));
   const lastNight=sl.filter(s=>s.type==='noche'&&nightDay(s)===addDays(t,-1));
-  const nightWake=lastNight.some(s=>s.wake);
-  h+=`<h2>Resumen de hoy</h2><div class="grid2">
-   <div class="stat"><span>Siestas</span><b>${T.naps} · ${fd(T.nap)}</b></div>
-   <div class="stat"><span>Tiempo despierto</span><b>${T.awake?fd(T.awake+(S.active||!last||dk(last.end)!==t?0:mins(last.end,now))):'—'}</b></div>
-   <div class="stat"><span>Noche anterior</span><b>${Y.night?fd(Y.night):'—'}</b><span>${Y.bed?hm(Y.bed)+' → '+(T.wakeUp?hm(T.wakeUp):'?'):''}</span></div>
-   <div class="stat"><span>Despertares noche</span><b>${lastNight.length?(nightWake?(Y.nightWakes||'Sí'):'No'):'—'}</b><span>${lastNight.some(s=>s.resettled==='solo')?'se redurmió solo':lastNight.some(s=>s.resettled==='ayuda')?'con ayuda':lastNight.some(s=>s.resettled==='no')?'no se redurmió':''}</span></div>
+  h+=`<h2>Resumen de hoy</h2><div class="grid3">
+   <div class="stat"><span>Siestas</span><b>${T.nap?fdShort(T.nap):'—'}</b><span>${T.naps} ${T.naps===1?'siesta':'siestas'}</span></div>
+   <div class="stat"><span>Despierto</span><b>${T.awake?fdShort(T.awake+(S.active||!last||dk(last.end)!==t?0:mins(last.end,now))):'—'}</b><span>hoy</span></div>
+   <div class="stat"><span>Noche anterior</span><b>${Y.night?fdShort(Y.night):'—'}</b><span>${Y.bed?hm(Y.bed)+' → '+(T.wakeUp?hm(T.wakeUp):'?'):''}</span></div>
   </div>`;
   h+=`<div class="card" style="margin-top:12px"><h3>Hoy en 24 h</h3>${timeline(t)}<div class="tlaxis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
   <div class="legend"><span><i style="background:var(--night)"></i>Noche</span><span><i style="background:var(--nap)"></i>Siesta</span><span><i style="background:var(--butter-l);border:1px solid #eadfb8"></i>Despierto</span></div></div>`;
-  h+=`<h2>Registros de hoy</h2><div class="card">${todays.length?todays.sort((a,b)=>a.start<b.start?1:-1).map(sleepItem).join(''):'<div class="empty">Aún no hay sueños hoy</div>'}</div>`;
+  h+=`<h2>Registros de hoy</h2><div class="card">${todays.length?todays.sort((a,b)=>a.start<b.start?1:-1).map(x=>sleepItem(x,true)).join(''):'<div class="empty">Aún no hay sueños hoy</div>'}</div>`;
   if(!S.lastBackup||mins(S.lastBackup,now)>(CL?30:7)*1440)h+=`<div class="warn">💾 ${S.lastBackup?'Hace tiempo de tu última copia.':'Aún no has hecho ninguna copia de seguridad.'} <button class="link" onclick="go('datos')">Hacer copia</button></div>`;
   $('#t-hoy').innerHTML=h;
 }
@@ -302,15 +311,15 @@ function timeline(k){
   return `<div class="tl">${segs.filter(x=>x[1]>a&&x[0]<b).map(x=>{const l=(Math.max(x[0],a)-a)/864e5*100,w=(Math.min(x[1],b)-Math.max(x[0],a))/864e5*100;return`<i class="${x[2]}" style="left:${l}%;width:${w}%"></i>`}).join('')}
   ${k===todayK()?`<i style="left:${(n-a)/864e5*100}%;width:2px;background:#B0674A"></i>`:''}</div>`;
 }
-function sleepItem(s){
+function sleepItem(s,compact){
   const d=sleptOf(s),tot=mins(s.start,s.end);
   const res={solo:'se redurmió solo',ayuda:'se redurmió con ayuda',no:'no se redurmió'}[s.resettled]||'';
   return `<div class="item" onclick="openSleep('${s.id}')">
    <div class="t">${hm(s.start)} – ${hm(s.end)}</div>
    <div class="d"><span class="pill ${s.type}">${s.type==='noche'?'🌙 Noche':'☁️ Siesta'}</span>
-   ${s.wake?`<span class="pill ${s.resettled==='no'?'no':s.resettled?'ok':'y'}">Despertó${s.wakes>1?' ×'+s.wakes:''}${res?' · '+res:''}</span>`:''}
-   ${s.laid?`<div class="n">🛏 Acostado ${hm(s.laid)} · tardó ${fd(mins(s.laid,s.start))} en dormirse</div>`:''}
-   ${s.notes?`<div class="n">${esc(s.notes)}</div>`:''}</div>
+   ${s.wake&&!compact?`<span class="pill ${s.resettled==='no'?'no':s.resettled?'ok':'y'}">Despertó${s.wakes>1?' ×'+s.wakes:''}${res?' · '+res:''}</span>`:''}
+   ${s.laid&&!compact?`<div class="n">🛏 Acostado ${hm(s.laid)} · tardó ${fd(mins(s.laid,s.start))} en dormirse</div>`:''}
+   ${s.notes&&!compact?`<div class="n">${esc(s.notes)}</div>`:''}</div>
    <div class="dur">${fdShort(d)}${d<tot?`<div class="muted" style="font-weight:600;font-size:11px;text-align:right">de ${fdShort(tot)}</div>`:''}</div></div>`;
 }
 function latErr(l,st){if(!l)return'';if(!st)return'';const m=mins(l,st);if(m<0)return'La hora de acostarse debe ser antes de dormirse';if(m>240)return'Revisa la hora de acostarse (más de 4 h antes)';return''}
@@ -422,7 +431,7 @@ function renderSueno(){
   shown.forEach(k=>{
     const g=groups[k].sort((a,b)=>a.start<b.start?1:-1);
     const nap=g.filter(s=>s.type==='siesta').reduce((a,s)=>a+sleptOf(s),0),nig=g.filter(s=>s.type==='noche').reduce((a,s)=>a+sleptOf(s),0);
-    h+=`<div class="card"><div class="dayhead"><b>${fDay(k)}${sickDays().has(k)?' 🤒':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(sleepItem).join('')}</div>`;
+    h+=`<div class="card"><div class="dayhead"><b>${fDay(k)}${sickDays().has(k)?' 🤒':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(x=>sleepItem(x)).join('')}</div>`;
   });
   if(keys.length>sleepDays)h+=`<button class="btn sec block" onclick="sleepDays+=14;renderSueno()">Ver más días (${keys.length-sleepDays} restantes)</button>`;
   $('#t-sueno').innerHTML=h;
