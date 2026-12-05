@@ -204,6 +204,7 @@ function ageAt(k){
 function ask(msg,ok,yes){const b=$('#askBg');b.querySelector('p').textContent=msg;const y=b.querySelector('.y');y.textContent=yes||'Sí';y.onclick=()=>{b.classList.remove('on');ok()};b.querySelector('.n').onclick=()=>b.classList.remove('on');b.classList.add('on')}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
 const sorted=()=>[...S.sleeps].sort((a,b)=>a.start<b.start?-1:1);
+const sleptOf=s=>{const t=mins(s.start,s.end);return s.slept>0&&s.slept<=t?s.slept:t};
 const autoType=start=>{const h=+start.slice(11,13);return(h>=19||h<5)?'noche':'siesta'};
 const nightDay=s=>(+s.start.slice(11,13)<12?addDays(dk(s.start),-1):dk(s.start));
 
@@ -212,7 +213,7 @@ function metrics(fromK,toK){
   const sl=sorted(); const days={};
   for(let k=fromK;k<=toK;k=addDays(k,1))days[k]={k,nap:0,night:0,naps:0,bed:null,wakeUp:null,wins:[],nightWakes:0,nightWakeRec:false,lastWin:null,latN:[],latS:[]};
   sl.forEach(s=>{
-    const d=mins(s.start,s.end);
+    const d=sleptOf(s);
     if(s.laid){const L=mins(s.laid,s.start);if(L>=0&&L<=240){const D=days[s.type==='noche'?nightDay(s):dk(s.start)];if(D)(s.type==='noche'?D.latN:D.latS).push(L)}}
     if(s.type==='siesta'){const D=days[dk(s.start)];if(D){D.nap+=d;D.naps++;}}
     else{
@@ -302,7 +303,7 @@ function timeline(k){
   ${k===todayK()?`<i style="left:${(n-a)/864e5*100}%;width:2px;background:#B0674A"></i>`:''}</div>`;
 }
 function sleepItem(s){
-  const d=mins(s.start,s.end);
+  const d=sleptOf(s),tot=mins(s.start,s.end);
   const res={solo:'se redurmió solo',ayuda:'se redurmió con ayuda',no:'no se redurmió'}[s.resettled]||'';
   return `<div class="item" onclick="openSleep('${s.id}')">
    <div class="t">${hm(s.start)} – ${hm(s.end)}</div>
@@ -310,7 +311,7 @@ function sleepItem(s){
    ${s.wake?`<span class="pill ${s.resettled==='no'?'no':s.resettled?'ok':'y'}">Despertó${s.wakes>1?' ×'+s.wakes:''}${res?' · '+res:''}</span>`:''}
    ${s.laid?`<div class="n">🛏 Acostado ${hm(s.laid)} · tardó ${fd(mins(s.laid,s.start))} en dormirse</div>`:''}
    ${s.notes?`<div class="n">${esc(s.notes)}</div>`:''}</div>
-   <div class="dur">${fdShort(d)}</div></div>`;
+   <div class="dur">${fdShort(d)}${d<tot?`<div class="muted" style="font-weight:600;font-size:11px;text-align:right">de ${fdShort(tot)}</div>`:''}</div></div>`;
 }
 function latErr(l,st){if(!l)return'';if(!st)return'';const m=mins(l,st);if(m<0)return'La hora de acostarse debe ser antes de dormirse';if(m>240)return'Revisa la hora de acostarse (más de 4 h antes)';return''}
 function latTxt(l,st){if(!l||!st)return'';const e=latErr(l,st);return e?'⚠️ '+e:'💤 Tardó '+fd(mins(l,st))+' en dormirse'}
@@ -352,7 +353,10 @@ function openSleep(id,preset){
    <div id="fEndBox"><label class="f">Fin</label><input type="datetime-local" id="fE" value="${F.end}">
    <label class="f">Duración (puedes escribirla y se ajusta el fin)</label>
    <div class="grid2"><input type="number" id="fH" min="0" max="23" placeholder="horas" inputmode="numeric"><input type="number" id="fM" min="0" max="59" placeholder="minutos" inputmode="numeric"></div>
-   <div class="durbox" id="fDur"></div></div>
+   <div class="durbox" id="fDur"></div>
+   <label class="f">Tiempo dormido de verdad <span class="muted">(opcional, si hubo ratos despierto)</span></label>
+   <div class="grid2"><input type="number" id="fRH" min="0" max="23" placeholder="horas" inputmode="numeric" value="${F.slept?Math.floor(F.slept/60):''}"><input type="number" id="fRM" min="0" max="59" placeholder="minutos" inputmode="numeric" value="${F.slept?F.slept%60:''}"></div>
+   <div class="muted" id="fRInfo" style="margin-top:5px;font-weight:700"></div></div>
    <label class="f" id="fWakeLbl">¿Tuvo algún despertar? <span class="muted">(opcional)</span></label>
    <div class="seg" id="fWake"><button data-v="0">No</button><button data-v="1">Sí</button></div>
    <div id="fWakeMore" style="display:none">
@@ -366,11 +370,13 @@ function openSleep(id,preset){
   segBind('#fWake',F.wake?'1':'0',v=>{F.wake=v==='1';$('#fWakeMore').style.display=F.wake?'block':'none'});
   $('#fWakeMore').style.display=F.wake?'block':'none';
   segBind('#fRes',F.resettled,v=>F.resettled=v,true);
+  const realMin=()=>{const h=$('#fRH').value,mm=$('#fRM').value;if(h===''&&mm==='')return null;return(+h||0)*60+(+mm||0)};
   const upd=(fromDur)=>{
     const st=$('#fS').value;
     if(fromDur){const m=(+$('#fH').value||0)*60+(+$('#fM').value||0);if(st&&m>0)$('#fE').value=toLocal(new Date(P(st).getTime()+m*60000));}
     const en=$('#fE').value,m=st&&en?mins(st,en):0;
-    $('#fDur').textContent=m>0?'⏱ '+fd(m):'⚠️ El fin debe ser posterior al inicio';
+    $('#fDur').textContent=m>0?'⏱ '+fd(m)+' en total':'⚠️ El fin debe ser posterior al inicio';
+    const r=realMin();$('#fRInfo').textContent=r===null?'Déjalo vacío si durmió todo el rato.':(m>0&&r>m?'⚠️ No puede ser más que el total':m>0?`Despierto entre medias: ${fd(m-r)}`:'');
     if(!fromDur&&m>0){$('#fH').value=Math.floor(m/60);$('#fM').value=m%60;}
   };
   const lat=()=>$('#fLat').textContent=latTxt($('#fL').value,$('#fS').value);
@@ -379,6 +385,7 @@ function openSleep(id,preset){
   $('#fE').oninput=()=>upd(false);
   if($('#fCont'))$('#fCont').onchange=()=>{const c=$('#fCont').checked;$('#fEndBox').style.display=c?'none':'block';$('#fWakeLbl').style.display=$('#fWake').style.display=c?'none':'';if(c){$('#fWakeMore').style.display='none'}};
   $('#fH').oninput=$('#fM').oninput=()=>upd(true);
+  $('#fRH').oninput=$('#fRM').oninput=()=>upd(false);
   upd(false);
 }
 function segBind(sel,val,cb,toggle){const el=$(sel);el.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===val);b.onclick=()=>{let v=b.dataset.v;if(toggle&&b.classList.contains('on'))v=null;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));cb(v)}})}
@@ -388,8 +395,11 @@ function saveSleep(){
   if($('#fCont')&&$('#fCont').checked){if(!st)return toast('Pon la hora de inicio');if(mins(nowL(),st)>2)return toast('La hora no puede ser futura');
     S.active={start:st,type:F.type,laid:laid||null,notes:$('#fN').value.trim()};save();closeSheet();renderAll();return toast('Sigue durmiendo 🌙 Pulsa «Se ha despertado» al terminar')}
   if(!st||!en||mins(st,en)<=0)return toast('Revisa inicio y fin');
+  const rh=$('#fRH').value,rm=$('#fRM').value,real=rh===''&&rm===''?null:(+rh||0)*60+(+rm||0);
+  if(real!==null&&(real<=0||real>mins(st,en)))return toast('El tiempo dormido debe ser menor que el total');
   if(mins(st,en)>20*60&&!F._ok20){return ask('Dura más de 20 horas. ¿Guardar igualmente?',()=>{F._ok20=true;saveSleep()},'Guardar')}
-  const o={id:F.id||uid(),start:st,end:en,type:F.type,wake:!!F.wake,wakes:F.wake&&+$('#fWn').value>0?+$('#fWn').value:null,resettled:F.wake?F.resettled:null,laid:laid||null,notes:$('#fN').value.trim()};
+  const o={id:F.id||uid(),start:st,end:en,type:F.type,wake:!!F.wake,wakes:F.wake&&+$('#fWn').value>0?+$('#fWn').value:null,resettled:F.wake?F.resettled:null,laid:laid||null,slept:real!==null&&real<mins(st,en)?real:null,notes:$('#fN').value.trim()};
+  if(o.slept&&!o.wake)o.wake=true;
   if(F.src)o.src=F.src;
   const i=S.sleeps.findIndex(x=>x.id===o.id);if(i>=0)S.sleeps[i]=o;else S.sleeps.push(o);
   if(F.fromActive)S.active=null;
@@ -411,7 +421,7 @@ function renderSueno(){
   if(!shown.length)h+=`<div class="card empty">No hay registros${sleepQ||sleepFilter!=='todos'?' con ese filtro':''}</div>`;
   shown.forEach(k=>{
     const g=groups[k].sort((a,b)=>a.start<b.start?1:-1);
-    const nap=g.filter(s=>s.type==='siesta').reduce((a,s)=>a+mins(s.start,s.end),0),nig=g.filter(s=>s.type==='noche').reduce((a,s)=>a+mins(s.start,s.end),0);
+    const nap=g.filter(s=>s.type==='siesta').reduce((a,s)=>a+sleptOf(s),0),nig=g.filter(s=>s.type==='noche').reduce((a,s)=>a+sleptOf(s),0);
     h+=`<div class="card"><div class="dayhead"><b>${fDay(k)}${sickDays().has(k)?' 🤒':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(sleepItem).join('')}</div>`;
   });
   if(keys.length>sleepDays)h+=`<button class="btn sec block" onclick="sleepDays+=14;renderSueno()">Ver más días (${keys.length-sleepDays} restantes)</button>`;
@@ -814,7 +824,7 @@ async function exportJSON(share){
 async function copyJSON(){try{await navigator.clipboard.writeText(JSON.stringify(payload()));S.lastBackup=nowL();save();renderAll();toast('Copia copiada: pégala en una nota o correo')}catch(e){toast('No se pudo copiar')}}
 function exportCSV(){
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  const rows=[['Tipo','Acostado','Tardó en dormirse (min)','Inicio','Fin','Duración (min)','Despertó','Nº despertares','Se redurmió','Observaciones'].join(';')].concat(sorted().map(s=>[s.type,s.laid?s.laid.replace('T',' '):'',s.laid?mins(s.laid,s.start):'',s.start.replace('T',' '),s.end.replace('T',' '),mins(s.start,s.end),s.wake?'sí':s.wake===false?'no':'',s.wakes||'',{solo:'sí, solo',ayuda:'con ayuda',no:'no'}[s.resettled]||'',q(s.notes)].join(';')));
+  const rows=[['Tipo','Acostado','Tardó en dormirse (min)','Inicio','Fin','Duración (min)','Dormido real (min)','Despertó','Nº despertares','Se redurmió','Observaciones'].join(';')].concat(sorted().map(s=>[s.type,s.laid?s.laid.replace('T',' '):'',s.laid?mins(s.laid,s.start):'',s.start.replace('T',' '),s.end.replace('T',' '),mins(s.start,s.end),sleptOf(s),s.wake?'sí':s.wake===false?'no':'',s.wakes||'',{solo:'sí, solo',ayuda:'con ayuda',no:'no'}[s.resettled]||'',q(s.notes)].join(';')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.join('\n')],{type:'text/csv'}));a.download=`${S.baby.name}_sueno_${todayK()}.csv`;document.body.appendChild(a);a.click();a.remove();
 }
 function importJSON(inp){
