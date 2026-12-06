@@ -9,7 +9,7 @@ service cloud.firestore {
           'miguel.salas86@gmail.com',
           'garcia.alcant@gmail.com',
           'susurro4890@gmail.com',
-        'santialonsob84@gmail.com'
+          'santialonsob84@gmail.com'
         ];
     }
     match /bebes/{bebe}/{documento=**} {
