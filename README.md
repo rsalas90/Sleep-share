@@ -1,6 +1,6 @@
-# Sueño de Lucas
+# Sueño de Lucas y Leo
 
-App para llevar el sueño de Lucas: siestas y noches, despertares, gráficas, comidas, salud, hitos y copias de seguridad. Los datos se comparten en la nube entre las cuentas autorizadas (ver `GUIA-FIREBASE.md`).
+App para llevar el sueño de Lucas y de Leo (se cambia de niño tocando el nombre de arriba): siestas y noches, despertares, gráficas, comidas, salud, hitos y copias de seguridad. Los datos se comparten en la nube entre las cuentas autorizadas (ver `GUIA-FIREBASE.md`).
 
 ## Publicarla en GitHub Pages
 1. Crea un repositorio (por ejemplo `Sueno-Lucas`) y sube todos los archivos de esta carpeta.

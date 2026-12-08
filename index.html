@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Sueño Lucas">
+<meta name="apple-mobile-web-app-title" content="Sueños">
 <meta name="theme-color" content="#FBF6EE">
 <title>Sueño de Lucas</title>
 <link rel="manifest" href="manifest.json">
@@ -143,8 +143,8 @@ nav button.on .i{background:var(--peach-l)}
 </head>
 <body>
 <header>
-  <div class="av">🌙</div>
-  <div style="flex:1"><h1 id="hName">Lucas</h1><div class="age" id="hAge"></div></div>
+  <div class="av" id="hAv" onclick="openKids()" style="cursor:pointer">🌙</div>
+  <div style="flex:1;cursor:pointer" onclick="openKids()"><h1 id="hName">Lucas</h1><div class="age" id="hAge"></div></div>
   <button class="gear" onclick="go('datos')" aria-label="Datos y copias">💾</button>
 </header>
 
@@ -177,16 +177,24 @@ nav button.on .i{background:var(--peach-l)}
 
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
-<div class="login" id="login"><div class="lbox"><div style="font-size:54px">🌙</div><h1 style="margin:8px 0 6px;font-size:24px">Sueño de Lucas</h1><p id="lMsg" class="muted" style="font-size:15px;margin:0 0 18px"></p><button class="btn block" id="lBtn">Entrar con Google</button></div></div>
+<div class="login" id="login"><div class="lbox"><div style="font-size:54px">🌙</div><h1 style="margin:8px 0 6px;font-size:24px">Sueño de Lucas y Leo</h1><p id="lMsg" class="muted" style="font-size:15px;margin:0 0 18px"></p><button class="btn block" id="lBtn">Entrar con Google</button></div></div>
 <div class="sheet-bg ask" id="askBg"><div class="askbox"><p></p><div class="row"><button class="btn sec n" style="flex:1">Cancelar</button><button class="btn danger y" style="flex:1">Sí</button></div></div></div>
 
 <script>
 /* ================== ESTADO ================== */
-const KEY='suenoLucas.v1';
-const DEF={baby:{name:'Lucas',birth:'2026-05-16'},sleeps:[],foods:[],milestones:[],measures:[],health:[],active:null,lastBackup:null};
+/* ================== NIÑOS ==================
+   Cada niño guarda sus datos aparte (en el móvil y en la nube: bebes/<id>/...). */
+const KIDS=[
+  {id:'lucas',name:'Lucas',birth:'2026-05-16',emoji:'🌙',key:'suenoLucas.v1',pnFrom:'2026-11-01'},
+  {id:'leo',name:'Leo',birth:'2023-07-11',emoji:'⭐',key:'suenoLeo.v1',pnFrom:null}
+];
+let KID=(()=>{try{const k=localStorage.getItem('kid');return KIDS.some(x=>x.id===k)?k:KIDS[0].id}catch(e){return KIDS[0].id}})();
+const kidCfg=()=>KIDS.find(x=>x.id===KID)||KIDS[0];
+window.currentKid=()=>KID;
+const defS=()=>({baby:{name:kidCfg().name,birth:kidCfg().birth},sleeps:[],foods:[],milestones:[],measures:[],health:[],active:null,lastBackup:null});
 let S=load();
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.sleeps)return Object.assign(structuredClone(DEF),d);}catch(e){}return structuredClone(DEF);}
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('No se pudo guardar en el navegador');}}
+function load(){try{const d=JSON.parse(localStorage.getItem(kidCfg().key));if(d&&d.sleeps)return Object.assign(defS(),d);}catch(e){}return defS();}
+function saveLocal(){try{localStorage.setItem(kidCfg().key,JSON.stringify(S));}catch(e){toast('No se pudo guardar en el navegador');}}
 let tab='hoy', sleepFilter='todos', sleepDays=14, sleepQ='', range=14, hitSeg='hitos', foodQ='';
 
 /* ================== UTILIDADES ================== */
@@ -208,12 +216,13 @@ const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 function fDay(k){const d=P(k);const t=todayK();if(k===t)return'Hoy';if(k===addDays(t,-1))return'Ayer';return`${DIAS[d.getDay()]} ${d.getDate()} ${MES[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`}
 function fDate(k){const d=P(k);return`${d.getDate()} ${MES[d.getMonth()]} ${d.getFullYear()}`}
-function ageAt(k){
-  const b=P(S.baby.birth),d=P(k);if(d<b)return'';
+function ageAt(k,bd){
+  const b=P(bd||S.baby.birth),d=P(k);if(d<b)return'';
   let m=(d.getFullYear()-b.getFullYear())*12+d.getMonth()-b.getMonth();
   let dd=d.getDate()-b.getDate();
   if(dd<0){m--;const pm=new Date(d.getFullYear(),d.getMonth(),0).getDate();dd+=pm;}
   if(m<=0){const w=Math.floor(dd/7);return dd<14?`${dd} días`:`${w} semanas`}
+  if(m>=24){const y=Math.floor(m/12),mm=m%12;return `${y} años${mm?` y ${mm} ${mm===1?'mes':'meses'}`:''}`}
   return `${m} ${m===1?'mes':'meses'}${dd?` y ${dd} ${dd===1?'día':'días'}`:''}`;
 }
 function ask(msg,ok,yes){const b=$('#askBg');b.querySelector('p').textContent=msg;const y=b.querySelector('.y');y.textContent=yes||'Sí';y.onclick=()=>{b.classList.remove('on');ok()};b.querySelector('.n').onclick=()=>b.classList.remove('on');b.classList.add('on')}
@@ -237,7 +246,7 @@ function pnSet(){
   S.sleeps.forEach(s=>{
     if(s.type!=='siesta')return;
     if(s.pn===true||s.pn===false){if(s.pn)_pn.add(s.id);return}
-    const k=dk(s.start);if(k<PN_FROM)return;
+    const k=dk(s.start),pf=kidCfg().pnFrom;if(!pf||k<pf)return;
     const d=mins(s.start,s.end);if(d<PN_MIN||d>PN_MAX)return;
     const m=tMin(s.start),w=tMin(up[k]);
     if(m>=16*60+30||(m<9*60&&w!==null&&w<7*60))_pn.add(s.id);
@@ -291,7 +300,25 @@ const tMin=s=>s?(+s.slice(11,13))*60+(+s.slice(14,16)):null;
 const minToHM=m=>m===null?'—':`${pad(Math.floor(((m%1440)+1440)%1440/60))}:${pad(Math.round(((m%1440)+1440)%1440%60))}`;
 
 /* ================== CABECERA ================== */
-function renderHeader(){$('#hName').textContent=S.baby.name;$('#hAge').textContent=ageAt(todayK());document.title='Sueño de '+S.baby.name}
+function openKids(){
+  sheet(`<h3>¿De quién?</h3>${KIDS.map(k=>{const cur=k.id===KID,name=cur?S.baby.name:k.name,bd=cur?S.baby.birth:k.birth;
+    return`<div class="item" onclick="switchKid('${k.id}')" style="align-items:center"><div class="av" style="width:48px;height:48px;border-radius:50%;background:${cur?'var(--peach-l)':'var(--line)'};display:grid;place-items:center;font-size:26px">${k.emoji}</div>
+     <div class="d"><b style="font-size:17px">${esc(name)}</b><div class="muted">${ageAt(todayK(),bd)}</div></div>${cur?'<span class="pill ok">✓ Ahora</span>':''}</div>`}).join('')}
+   <button class="btn sec block" style="margin-top:14px" onclick="closeSheet()">Cerrar</button>`);
+}
+function switchKid(id){
+  if(id===KID)return closeSheet();
+  saveLocal();
+  if(typeof _unsub==='function'){try{_unsub()}catch(e){}}
+  _unsub=null;_gen++;
+  KID=id;try{localStorage.setItem('kid',id)}catch(e){}
+  S=load();
+  synced=CL?Object.fromEntries(LISTS.map(l=>[l,new Map()])):null;syncedMeta=null;gotFirst=new Set();cloudReady=false;cloudPending=false;_subscribed=false;
+  _pn=null;sleepDays=14;sleepFilter='todos';sleepQ='';foodQ='';
+  closeSheet();renderAll();window.scrollTo(0,0);toast(`Ahora ves a ${S.baby.name} ${kidCfg().emoji}`);
+  if(CL&&cloudUser)startSync();
+}
+function renderHeader(){$('#hName').innerHTML=esc(S.baby.name)+' <span style="font-size:14px;color:var(--soft)">▾</span>';$('#hAv').textContent=kidCfg().emoji;$('#hAge').textContent=ageAt(todayK());document.title='Sueño de '+S.baby.name}
 
 /* ================== HOY ================== */
 /* ================== GUARDERÍA ==================
@@ -897,7 +924,7 @@ function delSalud(id){ask('¿Borrar este apunte?',()=>{S.health=S.health.filter(
 
 /* ================== NUBE (Firebase) ================== */
 const LISTS=['sleeps','foods','milestones','measures','health'];
-let CL=null,cloudUser=null,cloudReady=false,cloudPending=false,synced=null,syncedMeta=null,gotFirst=new Set(),_rt=null,_subscribed=false;
+let CL=null,cloudUser=null,cloudReady=false,cloudPending=false,synced=null,syncedMeta=null,gotFirst=new Set(),_rt=null,_subscribed=false,_unsub=null,_gen=0;
 const metaOf=()=>JSON.stringify({baby:S.baby,active:S.active||null});
 function save(){saveLocal();if(cloudReady)pushDiff()}
 function pushDiff(){
@@ -919,14 +946,16 @@ window.cloudStart=api=>{
 window.cloudFail=()=>toast('Sin conexión: no se pudo conectar con la nube');
 async function startSync(){
   if(_subscribed)return;
+  const g=_gen;
   if(!S.cloudOnce){
     let empty;
-    try{empty=await CL.remoteEmpty()}catch(e){console.error(e);toast('La primera vez necesitas conexión. Reintentando…');setTimeout(startSync,15000);return}
+    try{empty=await CL.remoteEmpty()}catch(e){console.error(e);toast('La primera vez necesitas conexión. Reintentando…');setTimeout(()=>{if(g===_gen)startSync()},15000);return}
+    if(g!==_gen)return;
     if(empty&&LISTS.some(l=>S[l].length)){cloudReady=true;pushDiff();toast('Subiendo tus datos a la nube… ☁️')}
     S.cloudOnce=true;saveLocal();
   }
   _subscribed=true;
-  CL.subscribe(onList,onMeta,md=>{cloudPending=md.hasPendingWrites;if(tab==='datos')schedRender()},e=>{if(e&&e.code==='permission-denied')showLogin('denied')});
+  _unsub=CL.subscribe((l,i)=>{if(g===_gen)onList(l,i)},m=>{if(g===_gen)onMeta(m)},md=>{if(g!==_gen)return;cloudPending=md.hasPendingWrites;if(tab==='datos')schedRender()},e=>{if(e&&e.code==='permission-denied')showLogin('denied')});
 }
 function checkReady(){if(!cloudReady&&gotFirst.size===LISTS.length+1){cloudReady=true;pushDiff()}}
 function onList(l,items){S[l]=items;synced[l]=new Map(items.map(x=>[x.id,JSON.stringify(x)]));gotFirst.add(l);checkReady();saveLocal();schedRender()}
@@ -1018,7 +1047,7 @@ function importText(txt){
     save();renderAll();
 }
 function pasteImport(){sheet(`<h3>Pegar copia</h3><div class="muted">Pega aquí el texto de una copia hecha con «Copiar copia».</div><textarea id="pT" style="min-height:160px;margin-top:10px"></textarea><div class="row" style="margin-top:14px"><button class="btn sec" style="flex:1" onclick="closeSheet()">Cancelar</button><button class="btn sage" style="flex:1.4" onclick="try{importText($('#pT').value);closeSheet()}catch(e){toast('El texto no es una copia válida')}">Importar</button></div>`)}
-function wipe(){ask('¿Borrar TODOS los datos? No se puede deshacer; haz antes una copia.',()=>{const o=S.cloudOnce;S=structuredClone(DEF);S.cloudOnce=o;save();renderAll();toast('Datos borrados')},'Borrar todo')}
+function wipe(){ask('¿Borrar TODOS los datos? No se puede deshacer; haz antes una copia.',()=>{const o=S.cloudOnce;S=defS();S.cloudOnce=o;save();renderAll();toast('Datos borrados')},'Borrar todo')}
 
 /* ================== HOJA MODAL / NAVEGACIÓN ================== */
 function sheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheetBg').classList.add('on');$('#sheet').scrollTop=0}
@@ -1055,7 +1084,7 @@ if (FIREBASE_CONFIG) {
     let db;
     try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
     catch (e) { db = F.getFirestore(app); }
-    const R = ['bebes', 'lucas'];
+    const R = () => ['bebes', window.currentKid()];
     const LISTS = ['sleeps', 'foods', 'milestones', 'measures', 'health'];
     window.cloudStart({
       onAuth: cb => A.onAuthStateChanged(auth, cb),
@@ -1066,20 +1095,23 @@ if (FIREBASE_CONFIG) {
       },
       logout: () => A.signOut(auth),
       remoteEmpty: async () => {
-        const a = await F.getDocsFromServer(F.query(F.collection(db, ...R, 'sleeps'), F.limit(1)));
-        const m = await F.getDocFromServer(F.doc(db, ...R, 'meta', 'estado'));
+        const RR = R();
+        const a = await F.getDocsFromServer(F.query(F.collection(db, ...RR, 'sleeps'), F.limit(1)));
+        const m = await F.getDocFromServer(F.doc(db, ...RR, 'meta', 'estado'));
         return a.empty && !m.exists();
       },
-      check: () => F.getDocFromServer(F.doc(db, ...R, 'meta', 'estado')),
+      check: () => F.getDocFromServer(F.doc(db, ...R(), 'meta', 'estado')),
       subscribe: (onList, onMeta, onStatus, onErr) => {
         const err = e => { console.error(e); onErr && onErr(e); };
-        LISTS.forEach(l => F.onSnapshot(F.collection(db, ...R, l), { includeMetadataChanges: true }, s => { onList(l, s.docs.map(d => d.data())); onStatus(s.metadata); }, err));
-        F.onSnapshot(F.doc(db, ...R, 'meta', 'estado'), s => onMeta(s.exists() ? s.data() : null), err);
+        const un = LISTS.map(l => F.onSnapshot(F.collection(db, ...R(), l), { includeMetadataChanges: true }, s => { onList(l, s.docs.map(d => d.data())); onStatus(s.metadata); }, err));
+        un.push(F.onSnapshot(F.doc(db, ...R(), 'meta', 'estado'), s => onMeta(s.exists() ? s.data() : null), err));
+        return () => un.forEach(f => f());
       },
       write: async ops => {
+        const RR = R();
         for (let i = 0; i < ops.length; i += 400) {
           const b = F.writeBatch(db);
-          ops.slice(i, i + 400).forEach(o => { const r = o.meta ? F.doc(db, ...R, 'meta', 'estado') : F.doc(db, ...R, o.list, o.id); o.del ? b.delete(r) : b.set(r, o.data); });
+          ops.slice(i, i + 400).forEach(o => { const r = o.meta ? F.doc(db, ...RR, 'meta', 'estado') : F.doc(db, ...RR, o.list, o.id); o.del ? b.delete(r) : b.set(r, o.data); });
           await b.commit();
         }
       }
