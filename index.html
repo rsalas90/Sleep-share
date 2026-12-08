@@ -383,9 +383,8 @@ function renderHoy(){
   const D=metrics(addDays(t,-1),t), T=D[1], Y=D[0];
   const todays=sl.filter(s=>dk(s.start)===t||(s.type==='noche'&&nightDay(s)===addDays(t,-1)));
   const lastNight=sl.filter(s=>s.type==='noche'&&nightDay(s)===addDays(t,-1));
-  h+=`<h2>Resumen de hoy</h2><div class="grid3">
+  h+=`<h2>Resumen de hoy</h2><div class="grid2">
    <div class="stat"><span>Siestas</span><b>${T.nap?fdShort(T.nap):'—'}</b><span>${T.naps} ${T.naps===1?'siesta':'siestas'}${T.pn?' + '+T.pn+' ⚡':''}</span></div>
-   <div class="stat"><span>Despierto</span><b>${T.awake?fdShort(T.awake+(S.active||!last||dk(last.end)!==t?0:mins(last.end,now))):'—'}</b><span>hoy</span></div>
    <div class="stat"><span>Noche anterior</span><b>${Y.night?fdShort(Y.night):'—'}</b><span>${Y.bed?hm(Y.bed)+' → '+(T.wakeUp?hm(T.wakeUp):'?'):''}</span></div>
   </div>`;
   h+=`<div class="card" style="margin-top:12px"><h3>Hoy en 24 h</h3>${timeline(t)}<div class="tlaxis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
