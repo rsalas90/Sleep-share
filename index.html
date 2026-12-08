@@ -102,7 +102,22 @@ nav button.on .i{background:var(--peach-l)}
 .tl i{position:absolute;top:0;bottom:0;border-radius:4px}
 .tl i.noche{background:var(--night)}.tl i.siesta{background:var(--nap)}.tl i.pn{background:#EFCB6B}
 .tlaxis{display:flex;justify-content:space-between;font-size:10px;color:var(--soft);margin-top:3px}
-.map{position:relative}
+.map{position:relative;touch-action:manipulation;cursor:pointer}
+.map .r.sel .bar{outline:2px solid #B0674A;outline-offset:1px}
+.vwrap{display:flex;gap:6px;touch-action:manipulation}
+.vax{display:flex;flex-direction:column;justify-content:space-between;font-size:9.5px;color:var(--soft);height:240px;flex:none;text-align:right;width:20px}
+.vscroll{flex:1;overflow-x:auto;padding-bottom:2px}
+.vmap{display:flex;gap:2px;height:240px;position:relative;cursor:pointer}
+.vmap .c{flex:1 0 7px;position:relative;background:var(--butter-l);border-radius:3px;overflow:hidden}
+.vmap .c.sel{outline:2px solid #B0674A;outline-offset:1px}
+.vmap .c i{position:absolute;left:0;right:0}
+.vmap .c i.noche{background:var(--night)}.vmap .c i.siesta{background:var(--nap)}.vmap .c i.pn{background:#EFCB6B}
+.vmap .hl{position:absolute;left:0;right:0;border-top:1px dashed rgba(90,74,64,.15);pointer-events:none;z-index:1}
+.vlab{display:flex;gap:2px;font-size:9px;color:var(--soft);margin-top:3px}
+.vlab span{flex:1 0 7px;text-align:center;overflow:visible;white-space:nowrap}
+.mapinfo{background:var(--sky-l);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px #F3BFA6}100%{box-shadow:var(--sh)}}
 .map .r{display:flex;align-items:center;gap:6px;margin-bottom:2px}
 .map .r .lb{width:38px;white-space:nowrap;font-size:9.5px;color:var(--soft);text-align:right;flex:none;font-variant-numeric:tabular-nums}
 .map .r .bar{flex:1;position:relative;height:9px;background:var(--butter-l);border-radius:3px;overflow:hidden}
@@ -525,7 +540,7 @@ function renderSueno(){
   shown.forEach(k=>{
     const g=groups[k].sort((a,b)=>a.start<b.start?1:-1);
     const nap=g.filter(s=>s.type==='siesta').reduce((a,s)=>a+sleptOf(s),0),nig=g.filter(s=>s.type==='noche').reduce((a,s)=>a+sleptOf(s),0);
-    h+=`<div class="card"><div class="dayhead"><b>${fDay(k)}${isDC(k)?' 🏫':''}${sickDays().has(k)?' 🤒':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(x=>sleepItem(x)).join('')}</div>`;
+    h+=`<div class="card" id="d-${k}"><div class="dayhead"><b>${fDay(k)}${isDC(k)?' 🏫':''}${sickDays().has(k)?' 🤒':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(x=>sleepItem(x)).join('')}</div>`;
   });
   if(keys.length>sleepDays)h+=`<button class="btn sec block" onclick="sleepDays+=14;renderSueno()">Ver más días (${keys.length-sleepDays} restantes)</button>`;
   $('#t-sueno').innerHTML=h;
@@ -561,9 +576,15 @@ function renderGraf(){
   <div class="card"><h3>Hora de acostarse y de levantarse</h3><div class="chartbox" id="c4"></div></div>
   <div class="card"><h3>Tiempo en dormirse</h3><div class="muted" style="margin-bottom:6px">${(()=>{const n=avg(base.flatMap(d=>d.latN)),sx=avg(base.flatMap(d=>d.latS));return n===null&&sx===null?'Desde que se acuesta hasta que se duerme (cuando apuntas la hora de acostarse)':`Media: noche ${n===null?'—':fd(n)} · siestas ${sx===null?'—':fd(sx)}`})()}</div><div class="chartbox" id="c7"></div></div>
   <div class="card"><h3>Despertares nocturnos registrados</h3><div class="chartbox" id="c5"></div></div>
-  <div class="card"><h3>Mapa de sueño</h3><div class="muted" style="margin-bottom:8px">Cada fila es un día, de 0 a 24 h</div>${sleepMap(M)}
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Mapa de sueño</h3><div class="seg" id="mm" style="padding:3px"><button data-v="h" style="padding:6px 10px">Filas</button><button data-v="v" style="padding:6px 10px">Columnas</button></div></div>
+   <div class="muted" style="margin-bottom:8px">${mapMode==='v'?'Cada columna es un día, de 0 h (arriba) a 24 h (abajo)':'Cada fila es un día, de 0 a 24 h'}. Toca un día para ver su resumen; dos toques para ir a ese día.</div>
+   <div id="mapInfo"></div>${mapMode==='v'?sleepMapV(M):sleepMap(M)}
    <div class="legend"><span><i style="background:var(--night)"></i>Noche</span><span><i style="background:var(--nap)"></i>Siesta</span><span><i style="background:#EFCB6B"></i>Power nap</span><span><b style="color:#C9677A">●</b> Enfermo</span></div></div>`;
   $('#t-graf').innerHTML=h;
+  segBind('#mm',mapMode,v=>{if(!v)return;mapMode=v;try{localStorage.setItem('mapMode',v)}catch(e){};renderGraf()});
+  _mapM=Object.fromEntries(M.map(d=>[d.k,d]));
+  document.querySelectorAll('#t-graf [data-k]').forEach(el=>el.onclick=()=>mapTap(el.dataset.k,el));
+  const vs=document.querySelector('#t-graf .vscroll');if(vs)vs.scrollLeft=vs.scrollWidth;
   segBind('#rg',String(range),v=>{range=v==='all'?'all':+v;renderGraf()});
   const L=M.map(d=>{const x=P(d.k);return`${x.getDate()}/${x.getMonth()+1}`});
   const H=v=>v===null||v===undefined?null:v/60;
@@ -617,11 +638,45 @@ function chart(id,o){
     tip.innerHTML=`<b>${o.labels[i]}</b>${rows}${tot}`;tip.style.display='block';const tx=X(i);tip.style.left=Math.min(W-tip.offsetWidth-4,Math.max(4,tx-tip.offsetWidth/2))+'px';cur.setAttribute('x1',tx);cur.setAttribute('x2',tx);cur.setAttribute('opacity',.5)};
   svg.onpointerdown=svg.onpointermove=show;svg.onpointerleave=()=>{tip.style.display='none';cur.setAttribute('opacity',0)};
 }
+let mapMode=(()=>{try{return localStorage.getItem('mapMode')||'h'}catch(e){return'h'}})(),_mapM={},_mt={};
+function sleepMapV(M){
+  const sick=sickDays(),many=M.length>35;
+  const segs=S.sleeps.map(s=>[P(s.start).getTime(),P(s.end).getTime(),isPN(s)?'pn':s.type]);
+  const every=Math.ceil(M.length/(many?M.length:8));
+  const cols=M.map(d=>{const a=P(d.k+'T00:00').getTime(),b=a+864e5;
+    return`<div class="c" data-k="${d.k}" style="${many?'flex:0 0 8px':''}">${segs.filter(s=>s[1]>a&&s[0]<b).map(s=>`<i class="${s[2]}" style="top:${(Math.max(s[0],a)-a)/864e5*100}%;height:${(Math.min(s[1],b)-Math.max(s[0],a))/864e5*100}%"></i>`).join('')}</div>`}).join('');
+  const labs=M.map((d,i)=>{const x=P(d.k);const show=many?(x.getDate()===1||x.getDate()%7===1):((M.length-1-i)%Math.max(1,Math.ceil(M.length/7))===0);
+    return`<span style="${many?'flex:0 0 8px':''}">${show?(sick.has(d.k)?'<b style="color:#C9677A">●</b>':'')+x.getDate()+'/'+(x.getMonth()+1):(sick.has(d.k)?'<b style="color:#C9677A">●</b>':'')}</span>`}).join('');
+  return`<div class="vwrap"><div class="vax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+   <div class="vscroll"><div class="vmap" style="${many?'width:'+(M.length*10)+'px':''}">${[25,50,75].map(p=>`<div class="hl" style="top:${p}%"></div>`).join('')}${cols}</div><div class="vlab" style="${many?'width:'+(M.length*10)+'px':''}">${labs}</div></div></div>`;
+}
+function dayInfo(k){
+  const d=_mapM[k];if(!d)return'';const sk=sickDays().has(k);
+  const parts=[];
+  if(d.wakeUp)parts.push(`☀️ Se levantó a las <b>${hm(d.wakeUp)}</b>`);
+  parts.push(`☁️ Siestas <b>${d.nap?fdShort(d.nap):'—'}</b>${d.naps||d.pn?` (${d.naps}${d.pn?' + '+d.pn+' ⚡':''})`:''}`);
+  if(d.bed)parts.push(`🌙 Se acostó a las <b>${hm(d.bed)}</b>${d.night?` · noche de <b>${fdShort(d.night)}</b>`:''}${d.nightWakes?` · ${d.nightWakes} despertar${d.nightWakes>1?'es':''}`:''}`);
+  if(d.total)parts.push(`Total: <b>${fdShort(d.total)}</b>`);
+  return`<div class="mapinfo"><b style="text-transform:capitalize">${fDay(k)}</b>${sk?' 🤒':''}<div style="margin-top:4px;line-height:1.6">${parts.join('<br>')}</div><div class="muted" style="margin-top:6px">Toca otra vez para ver los sueños de ese día →</div></div>`;
+}
+function mapTap(k,el){
+  const n=Date.now();
+  if(_mt.k===k&&n-_mt.t<5000&&_mt.shown){_mt={};return goDay(k)}
+  _mt={k,t:n,shown:true};
+  document.querySelectorAll('#t-graf .sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+  $('#mapInfo').innerHTML=dayInfo(k);
+}
+function goDay(k){
+  sleepFilter='todos';sleepQ='';
+  const n=Math.round((P(todayK())-P(k))/864e5)+5;if(sleepDays<n)sleepDays=n;
+  go('sueno');
+  setTimeout(()=>{const e=document.getElementById('d-'+k);if(e){e.scrollIntoView({block:'start',behavior:'smooth'});e.classList.add('flash')}else toast('Ese día no tiene sueños apuntados')},60);
+}
 function sleepMap(M){
   const sick=sickDays();
   const segs=S.sleeps.map(s=>[P(s.start).getTime(),P(s.end).getTime(),isPN(s)?'pn':s.type]);
   const rows=[...M].reverse().map(d=>{const a=P(d.k+'T00:00').getTime(),b=a+864e5;const x=P(d.k);
-    return`<div class="r"><div class="lb">${sick.has(d.k)?'<b style="color:#C9677A">●</b> ':''}${x.getDate()}/${x.getMonth()+1}</div><div class="bar">${segs.filter(s=>s[1]>a&&s[0]<b).map(s=>`<i class="${s[2]}" style="left:${(Math.max(s[0],a)-a)/864e5*100}%;width:${(Math.min(s[1],b)-Math.max(s[0],a))/864e5*100}%"></i>`).join('')}</div></div>`}).join('');
+    return`<div class="r" data-k="${d.k}"><div class="lb">${sick.has(d.k)?'<b style="color:#C9677A">●</b> ':''}${x.getDate()}/${x.getMonth()+1}</div><div class="bar">${segs.filter(s=>s[1]>a&&s[0]<b).map(s=>`<i class="${s[2]}" style="left:${(Math.max(s[0],a)-a)/864e5*100}%;width:${(Math.min(s[1],b)-Math.max(s[0],a))/864e5*100}%"></i>`).join('')}</div></div>`}).join('');
   return`<div class="map"><div class="grid">${[0,25,50,75,100].map(p=>`<s style="left:${p}%"></s>`).join('')}</div>${rows}</div><div class="tlaxis" style="margin-left:44px"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
 }
 
