@@ -556,6 +556,7 @@ function renderGraf(){
   <div class="card" style="margin-top:12px"><h3>Horas de sueño por día</h3><div class="chartbox" id="c1"></div></div>
   <div class="card"><h3>Tiempo despierto entre sueños</h3><div class="muted" style="margin-bottom:6px">Ventana media y la más larga de cada día</div><div class="chartbox" id="c2"></div></div>
   <div class="card"><h3>Tiempo total despierto por día</h3><div class="chartbox" id="c6"></div></div>
+  <div class="card"><h3>Duración de cada siesta</h3><div class="muted" style="margin-bottom:6px" id="napAvg"></div><div class="chartbox" id="c8"></div></div>
   <div class="card"><h3>Número de siestas</h3><div class="chartbox" id="c3"></div></div>
   <div class="card"><h3>Hora de acostarse y de levantarse</h3><div class="chartbox" id="c4"></div></div>
   <div class="card"><h3>Tiempo en dormirse</h3><div class="muted" style="margin-bottom:6px">${(()=>{const n=avg(base.flatMap(d=>d.latN)),sx=avg(base.flatMap(d=>d.latS));return n===null&&sx===null?'Desde que se acuesta hasta que se duerme (cuando apuntas la hora de acostarse)':`Media: noche ${n===null?'—':fd(n)} · siestas ${sx===null?'—':fd(sx)}`})()}</div><div class="chartbox" id="c7"></div></div>
@@ -570,6 +571,15 @@ function renderGraf(){
   chart('c1',{type:'bar',stacked:true,labels:L,yFmt:yh,tipFmt:hf,series:[{label:'Noche',color:'#A7B2DE',data:M.map(d=>d.night?H(d.night):null)},{label:'Siestas',color:'#F3BFA6',data:M.map(d=>d.nap?H(d.nap):null)}],total:'Total'});
   chart('c2',{type:'line',labels:L,yFmt:yh,tipFmt:hf,zero:true,series:[{label:'Ventana media',color:'#7FB58E',data:M.map(d=>H(d.winAvg))},{label:'Ventana más larga',color:'#E3B65A',dash:true,data:M.map(d=>H(d.winMax))}]});
   chart('c6',{type:'bar',labels:L,yFmt:yh,tipFmt:hf,series:[{label:'Despierto',color:'#F1D48A',data:M.map(d=>d.awake?H(d.awake):null)}]});
+  {const by={};sorted().forEach(s=>{if(s.type!=='siesta'||mins(s.start,s.end)>300)return;const k=dk(s.start);if(k<from)return;(by[k]=by[k]||{n:[],pn:0});if(isPN(s))by[k].pn+=sleptOf(s);else by[k].n.push(sleptOf(s))});
+   const nth=i=>M.map(d=>{const v=(by[d.k]||{n:[]}).n[i];return v?v/60:null}),extra=M.map(d=>{const a=(by[d.k]||{n:[]}).n.slice(2);return a.length?a.reduce((x,y)=>x+y,0)/60:null}),pnS=M.map(d=>by[d.k]&&by[d.k].pn?by[d.k].pn/60:null);
+   const ser=[{label:'1.ª siesta',color:'#F3BFA6',data:nth(0)},{label:'2.ª siesta',color:'#D9896A',data:nth(1)}];
+   if(extra.some(x=>x))ser.push({label:'3.ª siesta',color:'#B9B3E3',data:extra});
+   if(pnS.some(x=>x))ser.push({label:'Power nap',color:'#EFCB6B',data:pnS});
+   const fullDays=M.filter(d=>d.k<t).map(d=>d.k),am=i=>avg(fullDays.map(k=>(by[k]||{n:[]}).n[i]??null)),pa=avg(fullDays.map(k=>by[k]&&by[k].pn?by[k].pn:null));
+   const parts=[[am(0),'1.ª'],[am(1),'2.ª'],[avg(fullDays.map(k=>{const a=(by[k]||{n:[]}).n.slice(2);return a.length?a.reduce((x,y)=>x+y,0):null})),'3.ª'],[pa,'power nap']].filter(x=>x[0]);
+   $('#napAvg').textContent=parts.length?'Media: '+parts.map(([v,l])=>`${l} ${fdShort(v)}`).join(' · '):'';
+   chart('c8',{type:'bar',labels:L,yFmt:yh,tipFmt:hf,series:ser});}
   chart('c3',{type:'bar',labels:L,yFmt:v=>Math.round(v),tipFmt:v=>v,int:true,stacked:true,series:[{label:'Siestas',color:'#F3BFA6',data:M.map(d=>d.naps||null)},{label:'Power naps',color:'#EFCB6B',data:M.map(d=>d.pn||null)}]});
   const bedM=M.map(d=>{const m=tMin(d.bed);return m===null?null:(m<720?m+1440:m)/60}), wkM=M.map(d=>{const m=tMin(d.wakeUp);return m===null?null:m/60+24});
   chart('c4',{type:'line',step:2,labels:L,yFmt:v=>minToHM(Math.round(v*60)),tipFmt:v=>minToHM(Math.round(v*60)),series:[{label:'Se acuesta',color:'#8C86C9',data:bedM},{label:'Se levanta',color:'#E39A78',data:wkM}]});
