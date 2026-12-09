@@ -191,7 +191,7 @@ const KIDS=[
 let KID=(()=>{try{const k=localStorage.getItem('kid');return KIDS.some(x=>x.id===k)?k:KIDS[0].id}catch(e){return KIDS[0].id}})();
 const kidCfg=()=>KIDS.find(x=>x.id===KID)||KIDS[0];
 window.currentKid=()=>KID;
-const defS=()=>({baby:{name:kidCfg().name,birth:kidCfg().birth},sleeps:[],foods:[],milestones:[],measures:[],health:[],active:null,lastBackup:null});
+const defS=()=>({baby:{name:kidCfg().name,birth:kidCfg().birth},sleeps:[],foods:[],milestones:[],measures:[],health:[],moods:[],active:null,lastBackup:null});
 let S=load();
 function load(){try{const d=JSON.parse(localStorage.getItem(kidCfg().key));if(d&&d.sleeps)return Object.assign(defS(),d);}catch(e){}return defS();}
 function saveLocal(){try{localStorage.setItem(kidCfg().key,JSON.stringify(S));}catch(e){toast('No se pudo guardar en el navegador');}}
@@ -385,6 +385,47 @@ function nextRest(last,now,t){
 }
 function st0(t,dc){const f=addDays(t,-28),b={};sorted().forEach(s=>{if(s.type==='siesta'&&!isPN(s)){const k=dk(s.start);if(k>=f&&k<t&&isDC(k)===dc&&!b[k])b[k]=tMin(s.start)}});const v=Object.values(b);
   return v.length>=3?med(v):dc&&S.baby.daycare?hmMin(S.baby.daycare.n1):null}
+/* ================== ÁNIMO DEL DÍA ================== */
+const MOOD_DEF=[{label:'Feliz',emoji:'😊'},{label:'Tranquilo',emoji:'😌'},{label:'Normal',emoji:'🙂'}];
+const MOOD_EMO=['😊','😄','🥰','🤩','😌','🙂','😐','😕','😴','🥱','😢','😭','😣','😤','😫','🤒','🤧','🦷','🤪','💪'];
+let moodOff=0;
+const moodOpts=()=>[...MOOD_DEF,...((S.baby&&S.baby.moodOpts)||[])];
+const moodOf=k=>(S.moods||[]).find(m=>m.date===k);
+function moodCard(){
+  const key=addDays(todayK(),moodOff),cur=moodOf(key),opts=moodOpts();
+  return`<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">¿Cómo ha estado ${esc(S.baby.name)}?</h3>
+   <div class="seg" id="mdd" style="padding:3px;flex:none"><button data-v="0" style="padding:6px 12px">Hoy</button><button data-v="-1" style="padding:6px 12px">Ayer</button></div></div>
+   <div class="chips" style="margin-top:12px">${opts.map((o,i)=>`<button class="chip ${cur&&cur.mood===o.label?'on':''}" style="font-size:15px;padding:8px 13px" onclick="setMood('${key}',${i})">${o.emoji} ${esc(o.label)}</button>`).join('')}
+   <button class="chip" style="font-size:15px;padding:8px 13px;border-style:dashed" onclick="moodOptsSheet('${key}')">＋ Otra</button></div>
+   ${cur?`<input style="margin-top:10px" placeholder="Nota del día (opcional)" value="${esc(cur.note||'')}" onchange="moodNote('${key}',this.value)">`:''}</div>`;
+}
+function setMood(key,i){
+  const o=moodOpts()[i];if(!o)return;S.moods=S.moods||[];
+  const cur=moodOf(key);
+  if(cur&&cur.mood===o.label)S.moods=S.moods.filter(m=>m.date!==key);
+  else{const m={id:key,date:key,mood:o.label,emoji:o.emoji,note:cur?cur.note||'':''};S.moods=S.moods.filter(x=>x.date!==key);S.moods.push(m)}
+  save();renderHoy();
+}
+function moodNote(key,v){const m=moodOf(key);if(!m)return;S.moods=S.moods.map(x=>x.date===key?{...x,note:v.trim()}:x);save()}
+let _me='😊';
+function moodOptsSheet(key){
+  _me='😊';const cus=(S.baby.moodOpts||[]);
+  sheet(`<h3>Nueva opción</h3>
+   <label class="f">Nombre</label><input id="moN" placeholder="Ej.: Llorón, Juguetón, Mimoso…" maxlength="20">
+   <label class="f">Emoji</label><div class="chips" id="moE">${MOOD_EMO.map(e=>`<button class="chip ${e===_me?'on':''}" data-e="${e}" style="font-size:20px;padding:4px 9px">${e}</button>`).join('')}</div>
+   <div class="row" style="margin-top:16px"><button class="btn sec" style="flex:1" onclick="closeSheet()">Cancelar</button><button class="btn" style="flex:1.4" onclick="addMoodOpt('${key}')">Añadir y marcar</button></div>
+   ${cus.length?`<h3 style="margin-top:22px">Tus opciones</h3><div class="chips">${cus.map((o,i)=>`<button class="chip" onclick="delMoodOpt(${i},'${key}')">${o.emoji} ${esc(o.label)} <x>✕</x></button>`).join('')}</div><div class="muted" style="margin-top:6px">Toca una para quitarla de la lista (los días ya marcados no cambian).</div>`:''}`);
+  document.querySelectorAll('#moE .chip').forEach(b=>b.onclick=()=>{_me=b.dataset.e;document.querySelectorAll('#moE .chip').forEach(x=>x.classList.toggle('on',x===b))});
+  setTimeout(()=>$('#moN').focus(),50);
+}
+function addMoodOpt(key){
+  const l=$('#moN').value.trim();if(!l)return toast('Escribe un nombre');
+  const t=l.charAt(0).toUpperCase()+l.slice(1);
+  if(moodOpts().some(o=>norm(o.label)===norm(t)))return toast('Esa opción ya existe');
+  S.baby={...S.baby,moodOpts:[...(S.baby.moodOpts||[]),{label:t,emoji:_me}]};
+  closeSheet();setMood(key,moodOpts().length-1);toast('Opción añadida ✓');
+}
+function delMoodOpt(i,key){const c=[...(S.baby.moodOpts||[])];const o=c[i];ask(`¿Quitar «${o.label}» de las opciones?`,()=>{c.splice(i,1);S.baby={...S.baby,moodOpts:c};save();closeSheet();renderHoy()},'Quitar')}
 function renderHoy(){
   const sl=sorted(), now=nowL(), t=todayK();
   const last=sl.filter(s=>s.end<=now).sort((a,b)=>a.end<b.end?-1:1).pop();
@@ -429,11 +470,13 @@ function renderHoy(){
    <div class="stat"><span>Siestas</span><b>${T.nap?fdShort(T.nap):'—'}</b><span>${T.naps} ${T.naps===1?'siesta':'siestas'}${T.pn?' + '+T.pn+' ⚡':''}</span></div>
    <div class="stat"><span>Noche anterior</span><b>${Y.night?fdShort(Y.night):'—'}</b><span>${Y.bed?hm(Y.bed)+' → '+(T.wakeUp?hm(T.wakeUp):'?'):''}</span></div>
   </div>`;
+  h+=moodCard();
   h+=`<div class="card" style="margin-top:12px"><h3>Hoy en 24 h</h3>${timeline(t)}<div class="tlaxis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
   <div class="legend"><span><i style="background:var(--night)"></i>Noche</span><span><i style="background:var(--nap)"></i>Siesta</span><span><i style="background:#EFCB6B"></i>Power nap</span><span><i style="background:var(--butter-l);border:1px solid #eadfb8"></i>Despierto</span></div></div>`;
   h+=`<h2>Registros de hoy</h2><div class="card">${todays.length?todays.sort((a,b)=>a.start<b.start?1:-1).map(x=>sleepItem(x,true)).join(''):'<div class="empty">Aún no hay sueños hoy</div>'}</div>`;
   if(!S.lastBackup||mins(S.lastBackup,now)>(CL?30:7)*1440)h+=`<div class="warn">💾 ${S.lastBackup?'Hace tiempo de tu última copia.':'Aún no has hecho ninguna copia de seguridad.'} <button class="link" onclick="go('datos')">Hacer copia</button></div>`;
   $('#t-hoy').innerHTML=h;
+  segBind('#mdd',String(moodOff),v=>{if(v===null)return;moodOff=+v;renderHoy()});
 }
 function timeline(k){
   const a=P(k+'T00:00').getTime(),b=a+864e5,n=Date.now();
@@ -567,7 +610,7 @@ function renderSueno(){
   shown.forEach(k=>{
     const g=groups[k].sort((a,b)=>a.start<b.start?1:-1);
     const nap=g.filter(s=>s.type==='siesta').reduce((a,s)=>a+sleptOf(s),0),nig=g.filter(s=>s.type==='noche').reduce((a,s)=>a+sleptOf(s),0);
-    h+=`<div class="card" id="d-${k}"><div class="dayhead"><b>${fDay(k)}${isDC(k)?' 🏫':''}${sickDays().has(k)?' 🤒':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(x=>sleepItem(x)).join('')}</div>`;
+    h+=`<div class="card" id="d-${k}"><div class="dayhead"><b>${fDay(k)}${isDC(k)?' 🏫':''}${sickDays().has(k)?' 🤒':''}${moodOf(k)?' <span title="'+esc(moodOf(k).mood)+'">'+moodOf(k).emoji+'</span>':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(x=>sleepItem(x)).join('')}</div>`;
   });
   if(keys.length>sleepDays)h+=`<button class="btn sec block" onclick="sleepDays+=14;renderSueno()">Ver más días (${keys.length-sleepDays} restantes)</button>`;
   $('#t-sueno').innerHTML=h;
@@ -679,7 +722,7 @@ function sleepMapV(M){
 }
 function dayInfo(k){
   const d=_mapM[k];if(!d)return'';const sk=sickDays().has(k);
-  const parts=[];
+  const parts=[];const md=moodOf(k);if(md)parts.push(`${md.emoji} <b>${esc(md.mood)}</b>${md.note?' · '+esc(md.note):''}`);
   if(d.wakeUp)parts.push(`☀️ Se levantó a las <b>${hm(d.wakeUp)}</b>`);
   parts.push(`☁️ Siestas <b>${d.nap?fdShort(d.nap):'—'}</b>${d.naps||d.pn?` (${d.naps}${d.pn?' + '+d.pn+' ⚡':''})`:''}`);
   if(d.bed)parts.push(`🌙 Se acostó a las <b>${hm(d.bed)}</b>${d.night?` · noche de <b>${fdShort(d.night)}</b>`:''}${d.nightWakes?` · ${d.nightWakes} despertar${d.nightWakes>1?'es':''}`:''}`);
@@ -923,7 +966,7 @@ function saveSalud(){
 function delSalud(id){ask('¿Borrar este apunte?',()=>{S.health=S.health.filter(y=>y.id!==id);save();closeSheet();renderAll()},'Borrar')}
 
 /* ================== NUBE (Firebase) ================== */
-const LISTS=['sleeps','foods','milestones','measures','health'];
+const LISTS=['sleeps','foods','milestones','measures','health','moods'];
 let CL=null,cloudUser=null,cloudReady=false,cloudPending=false,synced=null,syncedMeta=null,gotFirst=new Set(),_rt=null,_subscribed=false,_unsub=null,_gen=0;
 const metaOf=()=>JSON.stringify({baby:S.baby,active:S.active||null});
 function save(){saveLocal();if(cloudReady)pushDiff()}
@@ -1018,7 +1061,7 @@ function renderDatos(){
 }
 function saveDC(){const f=$('#gF').value;const days=[...document.querySelectorAll('#gD button.on')].map(b=>+b.dataset.v);
   S.baby={...S.baby,daycare:f?{from:f,days,n1:$('#gN1').value||'09:30',n2:$('#gN2').value||'13:00'}:null};save();renderAll();toast('Guardado ✓')}
-function payload(){return{app:'sueno-lucas',version:1,exported:nowL(),baby:S.baby,sleeps:S.sleeps,foods:S.foods,milestones:S.milestones,measures:S.measures,health:S.health}}
+function payload(){return{app:'sueno-lucas',version:1,exported:nowL(),baby:S.baby,sleeps:S.sleeps,foods:S.foods,milestones:S.milestones,measures:S.measures,health:S.health,moods:S.moods}}
 async function exportJSON(share){
   const name=`${S.baby.name}_copia_${todayK()}.json`;
   const blob=new Blob([JSON.stringify(payload(),null,1)],{type:'application/json'});
@@ -1040,7 +1083,7 @@ function importJSON(inp){
 function importText(txt){
     const d=JSON.parse(txt);if(!d||!Array.isArray(d.sleeps))throw 0;
     const mode=window._imode||'merge';
-    const lists=['sleeps','foods','milestones','measures','health'];
+    const lists=['sleeps','foods','milestones','measures','health','moods'];
     if(mode==='replace'){return ask('Se borrará lo que hay y se cargará la copia. ¿Seguro?',()=>{lists.forEach(k=>S[k]=(d[k]||[]).map(x=>({...x,id:x.id||uid()})));if(d.baby)S.baby=d.baby;save();renderAll();toast('Copia cargada ✓')},'Reemplazar')}
     else{let n=0;lists.forEach(k=>{const ids=new Set(S[k].map(x=>x.id));(d[k]||[]).forEach(x=>{if(x.id&&ids.has(x.id)){const i=S[k].findIndex(y=>y.id===x.id);S[k][i]=x}else{S[k].push({...x,id:x.id||uid()});n++}})});
       if(d.baby&&!S.sleeps.length)S.baby=d.baby;toast(`Importado: ${n} registros nuevos`);}
@@ -1085,7 +1128,7 @@ if (FIREBASE_CONFIG) {
     try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
     catch (e) { db = F.getFirestore(app); }
     const R = () => ['bebes', window.currentKid()];
-    const LISTS = ['sleeps', 'foods', 'milestones', 'measures', 'health'];
+    const LISTS = ['sleeps', 'foods', 'milestones', 'measures', 'health', 'moods'];
     window.cloudStart({
       onAuth: cb => A.onAuthStateChanged(auth, cb),
       login: async () => {
