@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sueños">
 <meta name="theme-color" content="#FBF6EE">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Sueño de Lucas</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -385,6 +388,23 @@ function nextRest(last,now,t){
 }
 function st0(t,dc){const f=addDays(t,-28),b={};sorted().forEach(s=>{if(s.type==='siesta'&&!isPN(s)){const k=dk(s.start);if(k>=f&&k<t&&isDC(k)===dc&&!b[k])b[k]=tMin(s.start)}});const v=Object.values(b);
   return v.length>=3?med(v):dc&&S.baby.daycare?hmMin(S.baby.daycare.n1):null}
+/* ================== ACTUALIZACIÓN AUTOMÁTICA ==================
+   Al abrir la app (y al volver a ella) mira si en el servidor hay una versión nueva;
+   si la hay, recarga sola. Así no hace falta borrar la caché del móvil. */
+const APP_VERSION='20261209-203640';
+async function checkUpdate(){
+  if(APP_VERSION==='dev'||!/^https?:/.test(location.protocol))return;
+  try{
+    const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);
+    if(m&&m[1]!==APP_VERSION){
+      if($('#sheetBg').classList.contains('on')||S.active&&document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){toast('Hay una versión nueva: se cargará al cerrar');return}
+      toast('Actualizando la app… ✨');setTimeout(()=>location.replace(location.pathname+'?v='+m[1]),600);
+    }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setTimeout(checkUpdate,1500);
 /* ================== ÁNIMO DEL DÍA ================== */
 const MOOD_DEF=[{label:'Feliz',emoji:'😊'},{label:'Tranquilo',emoji:'😌'},{label:'Normal',emoji:'🙂'}];
 const MOOD_EMO=['😊','😄','🥰','🤩','😌','🙂','😐','😕','😴','🥱','😢','😭','😣','😤','😫','🤒','🤧','🦷','🤪','💪'];
@@ -610,7 +630,7 @@ function renderSueno(){
   shown.forEach(k=>{
     const g=groups[k].sort((a,b)=>a.start<b.start?1:-1);
     const nap=g.filter(s=>s.type==='siesta').reduce((a,s)=>a+sleptOf(s),0),nig=g.filter(s=>s.type==='noche').reduce((a,s)=>a+sleptOf(s),0);
-    h+=`<div class="card" id="d-${k}"><div class="dayhead"><b>${fDay(k)}${isDC(k)?' 🏫':''}${sickDays().has(k)?' 🤒':''}${moodOf(k)?' <span title="'+esc(moodOf(k).mood)+'">'+moodOf(k).emoji+'</span>':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${g.map(x=>sleepItem(x)).join('')}</div>`;
+    h+=`<div class="card" id="d-${k}"><div class="dayhead"><b>${fDay(k)}${isDC(k)?' 🏫':''}${sickDays().has(k)?' 🤒':''}</b><span class="muted">${nap?'☁️ '+fdShort(nap):''} ${nig?' 🌙 '+fdShort(nig):''}</span></div>${moodOf(k)?`<div style="background:var(--butter-l);border-radius:10px;padding:7px 10px;margin:4px 0 6px;font-size:14px">${moodOf(k).emoji} <b>${esc(moodOf(k).mood)}</b>${moodOf(k).note?` · <span style="color:var(--soft)">${esc(moodOf(k).note)}</span>`:''}</div>`:''}${g.map(x=>sleepItem(x)).join('')}</div>`;
   });
   if(keys.length>sleepDays)h+=`<button class="btn sec block" onclick="sleepDays+=14;renderSueno()">Ver más días (${keys.length-sleepDays} restantes)</button>`;
   $('#t-sueno').innerHTML=h;
@@ -1056,7 +1076,7 @@ function renderDatos(){
   <h2>Resumen</h2>
   <div class="grid2"><div class="stat"><span>Sueños</span><b>${S.sleeps.length}</b></div><div class="stat"><span>Comidas</span><b>${S.foods.length}</b></div><div class="stat"><span>Hitos</span><b>${S.milestones.length}</b></div><div class="stat"><span>Medidas</span><b>${S.measures.length}</b></div><div class="stat"><span>Apuntes de salud</span><b>${S.health.length}</b></div></div>
   <div style="margin-top:22px"><button class="btn danger block" onclick="wipe()">🗑️ Borrar todos los datos</button></div>
-  <div class="muted" style="text-align:center;margin:16px 0">Sueño de ${esc(S.baby.name)} · v1</div>`;
+  <div class="muted" style="text-align:center;margin:16px 0">Sueño de ${esc(S.baby.name)} · v${APP_VERSION}</div>`;
   segBind('#imode',window._imode||'merge',v=>window._imode=v||'merge');
 }
 function saveDC(){const f=$('#gF').value;const days=[...document.querySelectorAll('#gD button.on')].map(b=>+b.dataset.v);
