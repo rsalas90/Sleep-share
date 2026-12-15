@@ -391,7 +391,7 @@ function st0(t,dc){const f=addDays(t,-28),b={};sorted().forEach(s=>{if(s.type===
 /* ================== ACTUALIZACIÓN AUTOMÁTICA ==================
    Al abrir la app (y al volver a ella) mira si en el servidor hay una versión nueva;
    si la hay, recarga sola. Así no hace falta borrar la caché del móvil. */
-const APP_VERSION='20261209-203640';
+const APP_VERSION='20261215-200441';
 async function checkUpdate(){
   if(APP_VERSION==='dev'||!/^https?:/.test(location.protocol))return;
   try{
@@ -405,8 +405,62 @@ async function checkUpdate(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 setTimeout(checkUpdate,1500);
+/* ================== DÍAS PARECIDOS ==================
+   Busca en los últimos 30 días los días en que la misma siesta (1.ª, 2.ª…) terminó a una hora
+   parecida y duró algo parecido, y enseña qué pasó después (power nap, otra siesta, noche). */
+const SIM_DEF={e1:15,d1:15,e2:20,d2:20,days:30};
+const simCfg=()=>({...SIM_DEF,...((S.baby&&S.baby.simCfg)||{})});
+function simCfgSheet(){
+  const C=simCfg(),inp=(id,v,max)=>`<input type="number" id="${id}" value="${v}" min="0" max="${max}" inputmode="numeric" style="text-align:center">`;
+  sheet(`<h3>Márgenes de «Días parecidos»</h3>
+   <div class="muted">Cuánto puede diferir una siesta de la de hoy para contarla como parecida (en minutos).</div>
+   <label class="f">1.ª siesta</label><div class="grid2"><div><div class="muted" style="font-size:12px;margin-bottom:4px">± al terminar</div>${inp('sE1',C.e1,180)}</div><div><div class="muted" style="font-size:12px;margin-bottom:4px">± de duración</div>${inp('sD1',C.d1,180)}</div></div>
+   <label class="f">2.ª siesta y siguientes</label><div class="grid2"><div><div class="muted" style="font-size:12px;margin-bottom:4px">± al terminar</div>${inp('sE2',C.e2,180)}</div><div><div class="muted" style="font-size:12px;margin-bottom:4px">± de duración</div>${inp('sD2',C.d2,180)}</div></div>
+   <label class="f">Buscar en los últimos… (días)</label>${inp('sDays',C.days,365)}
+   <div class="row" style="margin-top:16px"><button class="btn sec" style="flex:1" onclick="S.baby={...S.baby,simCfg:null};save();closeSheet();renderAll();toast('Márgenes por defecto')">Por defecto</button><button class="btn" style="flex:1.4" onclick="saveSimCfg()">Guardar</button></div>`);
+}
+function saveSimCfg(){
+  const g=(id,min,max)=>{const v=parseInt($('#'+id).value,10);return isNaN(v)?null:Math.max(min,Math.min(max,v))};
+  const c={e1:g('sE1',0,180),d1:g('sD1',0,180),e2:g('sE2',0,180),d2:g('sD2',0,180),days:g('sDays',1,365)};
+  if(Object.values(c).some(v=>v===null))return toast('Rellena todos los números');
+  S.baby={...S.baby,simCfg:c};save();closeSheet();renderAll();toast('Márgenes guardados ✓');
+}
+const tmin=s=>+s.slice(11,13)*60+ +s.slice(14,16);
+const medMin=a=>{a=[...a].sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):null};
+const m2hm=m=>`${pad(Math.floor(m/60)%24)}:${pad(Math.round(m%60))}`;
+function napsOf(k,sl){return sl.filter(s=>s.type==='siesta'&&dk(s.start)===k&&!isPN(s)).sort((a,b)=>a.start<b.start?-1:1)}
+function similarCard(t,now){
+  const sl=sorted(),today=napsOf(t,sl);if(!today.length)return'';
+  const n=today.length,ref=today[n-1];if(ref.end>now)return'';
+  const C=simCfg(),rEnd=tmin(ref.end),rDur=mins(ref.start,ref.end),TE=n===1?C.e1:C.e2,TD=n===1?C.d1:C.d2;
+  const cand=[];
+  for(let i=1;i<=C.days;i++){const k=addDays(t,-i),nps=napsOf(k,sl);if(nps.length<n)continue;
+    const x=nps[n-1],dEnd=Math.abs(tmin(x.end)-rEnd),dDur=Math.abs(mins(x.start,x.end)-rDur);
+    if(dEnd>TE||dDur>TD)continue;
+    const after=sl.filter(s=>s.start>=x.end&&(dk(s.start)===k||(s.type==='noche'&&nightDay(s)===k))).sort((a,b)=>a.start<b.start?-1:1);
+    const next=after[0]||null,night=after.find(s=>s.type==='noche')||null;
+    cand.push({k,x,score:dEnd+dDur,next,night,nextKind:!next?null:next.type==='noche'?'noche':isPN(next)?'pn':'siesta'});}
+  cand.sort((a,b)=>a.score-b.score);const M=cand.slice(0,5);
+  const head=`<div class="card"><b style="font-size:17px">🔎 Días parecidos a hoy</b>
+   <div class="muted" style="margin-top:4px">${n}.ª siesta de hoy: ${hm(ref.start)}–${hm(ref.end)} (${fd(rDur)}). Busco en los últimos ${C.days} días una ${n}.ª siesta parecida (±${TE} min al terminar y ±${TD} min de duración). <button class="link" onclick="simCfgSheet()">⚙️ Ajustar</button></div>`;
+  if(!M.length)return head+`<div class="muted" style="margin-top:10px">No he encontrado días parecidos. Puedes ampliar los márgenes en ⚙️ Ajustar.</div></div>`;
+  const pn=M.filter(c=>c.nextKind==='pn'),na=M.filter(c=>c.nextKind==='siesta'),ni=M.filter(c=>c.night);
+  const sum=[];
+  if(pn.length){const st=pn.map(c=>tmin(c.next.start)),w=pn.map(c=>mins(c.x.end,c.next.start));sum.push(`⚡ <b>Power nap</b> en ${pn.length} de ${M.length}: sobre las <b>${m2hm(medMin(st))}</b> (entre ${m2hm(Math.min(...st))} y ${m2hm(Math.max(...st))}), ventana de ~${fd(medMin(w))}`)}
+  if(na.length){const st=na.map(c=>tmin(c.next.start)),w=na.map(c=>mins(c.x.end,c.next.start));sum.push(`☁️ <b>Otra siesta</b> en ${na.length} de ${M.length}: sobre las <b>${m2hm(medMin(st))}</b>${na.length>1?` (entre ${m2hm(Math.min(...st))} y ${m2hm(Math.max(...st))})`:''}, ventana de ~${fd(medMin(w))}`)}
+  const direct=M.filter(c=>c.nextKind==='noche');if(direct.length)sum.push(`🌙 <b>Directo a la noche</b> en ${direct.length} de ${M.length}`);
+  if(ni.length){const st=ni.map(c=>{const m=tmin(c.night.start);return m<720?m+1440:m});sum.push(`🌙 Se durmió por la noche sobre las <b>${m2hm(medMin(st))}</b>`)}
+  const late=pn.length?(tmin(now)-medMin(pn.map(c=>tmin(c.next.start)))):null;
+  return head+`<div style="background:var(--sky-l);border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.6;font-size:14px">${sum.join('<br>')}</div>
+   <details style="margin-top:8px"><summary class="link" style="list-style:none">Ver los ${M.length} días ▾</summary>
+   ${M.map(c=>`<div class="item" onclick="goDay('${c.k}')" style="font-size:14px"><div class="t" style="min-width:76px;text-transform:capitalize">${fDay(c.k)}</div>
+    <div class="d">${n}.ª ${hm(c.x.start)}–${hm(c.x.end)} (${fdShort(mins(c.x.start,c.x.end))})
+     ${c.next?`<div class="n">→ ${c.nextKind==='pn'?'⚡ Power nap':c.nextKind==='noche'?'🌙 Noche':'☁️ Siesta'} a las ${hm(c.next.start)}${c.nextKind!=='noche'?' ('+fdShort(mins(c.next.start,c.next.end))+')':''} · ventana ${fdShort(mins(c.x.end,c.next.start))}</div>`:''}
+     ${c.night&&c.nextKind!=='noche'?`<div class="n">→ 🌙 Noche a las ${hm(c.night.start)}</div>`:''}</div></div>`).join('')}
+   </details><div class="muted" style="margin-top:6px;font-size:12px">Es lo que pasó esos días, no una recomendación. Toca un día para verlo entero.</div></div>`;
+}
 /* ================== ÁNIMO DEL DÍA ================== */
-const MOOD_DEF=[{label:'Feliz',emoji:'😊'},{label:'Tranquilo',emoji:'😌'},{label:'Normal',emoji:'🙂'}];
+const MOOD_DEF=[{label:'Feliz',emoji:'😊'},{label:'Tranquilo',emoji:'😌'},{label:'Normal',emoji:'🙂'},{label:'Cansado',emoji:'😫'}];
 const MOOD_EMO=['😊','😄','🥰','🤩','😌','🙂','😐','😕','😴','🥱','😢','😭','😣','😤','😫','🤒','🤧','🦷','🤪','💪'];
 let moodOff=0;
 const moodOpts=()=>[...MOOD_DEF,...((S.baby&&S.baby.moodOpts)||[])];
@@ -453,6 +507,7 @@ function renderHoy(){
   if(S.active){
     const m=mins(S.active.start,now);
     h+=`<div class="card status sleep"><div class="emo">😴</div><div class="muted">${S.active.type==='noche'?'Durmiendo (noche)':'En la siesta'} desde las ${hm(S.active.start)}${dk(S.active.start)!==t?' ('+fDay(dk(S.active.start)).toLowerCase()+')':''} <button class="link" onclick="startActive(true)">✏️ editar</button></div>
+    ${S.active.by?`<div class="muted" style="margin-top:4px">${whoEmo(S.active.by)} Le duerme ${esc(S.active.by)}</div>`:''}
     ${S.active.laid?`<div class="muted" style="margin-top:4px">🛏 Acostado a las ${hm(S.active.laid)} · tardó ${fd(mins(S.active.laid,S.active.start))} en dormirse</div>`:''}
     <div class="big" data-live="${S.active.start}">${fdShort(m)}</div>
     <div class="row" style="margin-top:14px"><button class="btn lav block" onclick="finishActive()">☀️ Se ha despertado</button></div>
@@ -480,12 +535,13 @@ function renderHoy(){
         <div style="flex:1;${R.lay?'text-align:right':''}"><div class="muted">Dormido sobre las</div><div style="font-size:28px;font-weight:800">${hm(R.sleep)}</div></div></div>
        <div class="muted" style="margin-top:8px">${late>0?`⏰ Ya ha pasado su hora habitual (hace ${fd(late)}). `:''}Ventana de ${fd(R.win)}${R.src?' · '+R.src:''}${R.lat?` · suele tardar ${fd(R.lat)} en dormirse`:''}${R.src?'.':', según sus últimos 7 días.'}</div>${R.hint?`<div style="margin-top:8px;font-weight:700;color:#7A5A10">${R.hint}</div>`:''}${dcChip}</div>`;}
   }
-  {const eps=episodes(),e=eps[eps.length-1];if(e&&mins(e.list[e.list.length-1].datetime,now)<=2*1440){const lm=[...e.list].reverse().find(x=>x.meds),lt=[...e.temps].pop();
+  {const e=curEpisode();if(e){const lm=[...e.list].reverse().find(x=>x.meds),lt=[...e.temps].pop();
     h+=`<div class="card" style="background:var(--rose-l);cursor:pointer" onclick="go('salud')"><div class="row"><div style="font-size:26px">🤒</div><div><div style="font-weight:800">Está malito desde el ${fDate(e.from)}</div><div class="muted">${lt?'Última temp. '+fT(lt.temp)+' a las '+hm(lt.datetime):''}${lt&&lm?' · ':''}${lm?esc(lm.meds)+' hace '+fdShort(mins(lm.datetime,now)):''}</div></div></div></div>`}}
   // resumen de hoy
   const D=metrics(addDays(t,-1),t), T=D[1], Y=D[0];
   const todays=sl.filter(s=>dk(s.start)===t||(s.type==='noche'&&nightDay(s)===addDays(t,-1)));
   const lastNight=sl.filter(s=>s.type==='noche'&&nightDay(s)===addDays(t,-1));
+  if(!S.active)h+=similarCard(t,now);
   h+=`<h2>Resumen de hoy</h2><div class="grid2">
    <div class="stat"><span>Siestas</span><b>${T.nap?fdShort(T.nap):'—'}</b><span>${T.naps} ${T.naps===1?'siesta':'siestas'}${T.pn?' + '+T.pn+' ⚡':''}</span></div>
    <div class="stat"><span>Noche anterior</span><b>${Y.night?fdShort(Y.night):'—'}</b><span>${Y.bed?hm(Y.bed)+' → '+(T.wakeUp?hm(T.wakeUp):'?'):''}</span></div>
@@ -512,12 +568,41 @@ function sleepItem(s,compact){
    <div class="t">${hm(s.start)} – ${hm(s.end)}</div>
    <div class="d"><span class="pill ${isPN(s)?'pn':s.type}">${s.type==='noche'?'🌙 Noche':isPN(s)?'⚡ Power nap':'☁️ Siesta'}</span>
    ${s.wake&&!compact?`<span class="pill ${s.resettled==='no'?'no':s.resettled?'ok':'y'}">Despertó${s.wakes>1?' ×'+s.wakes:''}${res?' · '+res:''}</span>`:''}
+   ${s.by&&!compact?`<div class="n">${whoEmo(s.by)} Le durmió ${esc(s.by)}</div>`:''}
    ${s.laid&&!compact?`<div class="n">🛏 Acostado ${hm(s.laid)} · tardó ${fd(mins(s.laid,s.start))} en dormirse</div>`:''}
    ${s.notes&&!compact?`<div class="n">${esc(s.notes)}</div>`:''}</div>
    <div class="dur">${fdShort(d)}${d<tot?`<div class="muted" style="font-weight:600;font-size:11px;text-align:right">de ${fdShort(tot)}</div>`:''}</div></div>`;
 }
 function latErr(l,st){if(!l)return'';if(!st)return'';const m=mins(l,st);if(m<0)return'La hora de acostarse debe ser antes de dormirse';if(m>240)return'Revisa la hora de acostarse (más de 4 h antes)';return''}
 function latTxt(l,st){if(!l||!st)return'';const e=latErr(l,st);return e?'⚠️ '+e:'💤 Tardó '+fd(mins(l,st))+' en dormirse'}
+/* ================== QUIÉN LE DUERME ================== */
+function whoStats(from,to){
+  const sl=S.sleeps.filter(s=>s.by&&dk(s.start)>=from&&dk(s.start)<=to);
+  if(!sl.length)return'<div class="muted">Cuando apuntes quién le duerme verás aquí el reparto y cuánto tarda en dormirse con cada uno.</div>';
+  const g={};sl.forEach(s=>{const x=g[s.by]=g[s.by]||{n:0,nap:0,night:0,lat:[]};x.n++;s.type==='noche'?x.night++:x.nap++;if(s.laid){const L=mins(s.laid,s.start);if(L>=0&&L<=240)x.lat.push(L)}});
+  const rows=Object.entries(g).sort((a,b)=>b[1].n-a[1].n),tot=sl.length;
+  return`<div class="muted" style="margin-bottom:8px">${tot} sueños con quién le dormía apuntado en este periodo</div>`+rows.map(([w,x])=>{const p=Math.round(x.n/tot*100),la=avg(x.lat);
+    return`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>${whoEmo(w)} ${esc(w)}</b><span class="muted">${x.n} · ${p}%</span></div>
+     <div style="height:10px;background:var(--butter-l);border-radius:6px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${p}%;background:var(--peach);border-radius:6px"></div></div>
+     <div class="muted" style="font-size:13px">☁️ ${x.nap} siesta${x.nap===1?'':'s'} · 🌙 ${x.night} noche${x.night===1?'':'s'}${la!==null?` · tarda de media <b>${fd(la)}</b> en dormirse`:''}</div></div>`}).join('');
+}
+const WHO_DEF=[['Mamá','👩'],['Papá','👨'],['Cuidadora','🧑‍🍼'],['Abuela','👵']];
+const whoEmo=w=>(WHO_DEF.find(x=>x[0]===w)||[0,'🙋'])[1];
+function whoField(id,val){
+  const custom=[...new Set(S.sleeps.map(s=>s.by).filter(b=>b&&!WHO_DEF.some(x=>x[0]===b)))];
+  if(val&&!WHO_DEF.some(x=>x[0]===val)&&!custom.includes(val))custom.push(val);
+  return`<label class="f">¿Quién le duerme? <span class="muted">(opcional)</span></label>
+   <div class="chips" id="${id}">${[...WHO_DEF.map(x=>x[0]),...custom].map(w=>`<button class="chip ${w===val?'on':''}" data-w="${esc(w)}">${whoEmo(w)} ${esc(w)}</button>`).join('')}<button class="chip" data-o="1" style="border-style:dashed">✏️ Otro…</button></div>
+   <div id="${id}O" style="display:none;margin-top:8px"><input id="${id}I" placeholder="Ej.: Tía Marta, Tío…"></div>`;
+}
+function whoBind(id,val){
+  let v=val||null;
+  const box=$('#'+id);
+  box.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    if(b.dataset.o){const o=$('#'+id+'O'),show=o.style.display==='none';o.style.display=show?'block':'none';box.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',show&&x===b));if(show){v=null;$('#'+id+'I').focus()}return}
+    const w=b.dataset.w;v=(v===w)?null:w;$('#'+id+'O').style.display='none';box.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.w===v&&!!v))});
+  return()=>{const o=$('#'+id+'O');if(o&&o.style.display!=='none'){const t=$('#'+id+'I').value.trim();return t?t.charAt(0).toUpperCase()+t.slice(1):null}return v};
+}
 function startActive(edit){
   const st=edit?S.active.start:nowL();let ty=edit?S.active.type:autoType(st);const A=edit?S.active:{};
   sheet(`<h3>${edit?'Editar sueño en curso':'Empieza a dormir'}</h3>
@@ -526,26 +611,28 @@ function startActive(edit){
    <div class="chips" style="margin-top:8px">${[0,5,10,15,30].map(m=>`<button class="chip" data-m="${m}">${m?'hace '+m+' min':'Ahora'}</button>`).join('')}</div>
    <label class="f">Hora en que se acostó <span class="muted">(opcional)</span></label><input type="datetime-local" id="aL" value="${A.laid||''}">
    <div class="muted" id="aLat" style="margin-top:5px;font-weight:700"></div>
+   ${whoField('aW',A.by||null)}
    <label class="f">Comentarios <span class="muted">(opcional)</span></label><textarea id="aN" placeholder="Ej.: le ha costado, con ruido blanco…">${esc(A.notes||'')}</textarea>
    <div class="muted" style="margin-top:10px">La hora de fin la pondrás cuando se despierte.</div>
    <div class="row" style="margin-top:16px"><button class="btn sec" style="flex:1" onclick="closeSheet()">Cancelar</button><button class="btn lav" style="flex:1.4" id="aOk">${edit?'Guardar':'🌙 Empezar'}</button></div>`);
   segBind('#aT',ty,v=>ty=v||ty);
+  const getWho=whoBind('aW',A.by||null);
   document.querySelectorAll('.sheet [data-m]').forEach(b=>b.onclick=()=>{$('#aS').value=toLocal(new Date(Date.now()-b.dataset.m*60000));$('#aLat').textContent=latTxt($('#aL').value,$('#aS').value);if(!edit){ty=autoType($('#aS').value);segBind('#aT',ty,v=>ty=v||ty)}});
   const lat=()=>$('#aLat').textContent=latTxt($('#aL').value,$('#aS').value);
   $('#aS').oninput=()=>{lat();if(!edit){ty=autoType($('#aS').value);segBind('#aT',ty,v=>ty=v||ty)}};
   $('#aL').oninput=lat;lat();
   $('#aOk').onclick=()=>{const v=$('#aS').value;if(!v)return toast('Pon la hora');if(mins(nowL(),v)>2)return toast('La hora no puede ser futura');
     const l=$('#aL').value,e=latErr(l,v);if(e)return toast(e);
-    S.active={start:v,type:ty,laid:l||null,notes:$('#aN').value.trim()};save();closeSheet();renderAll();toast(edit?'Guardado ✓':'¡Dulces sueños! 🌙')};
+    S.active={start:v,type:ty,laid:l||null,by:getWho(),notes:$('#aN').value.trim()};save();closeSheet();renderAll();toast(edit?'Guardado ✓':'¡Dulces sueños! 🌙')};
 }
 function cancelActive(){ask('¿Cancelar el sueño en curso sin guardarlo?',()=>{S.active=null;save();renderAll()})}
-function finishActive(){openSleep(null,{start:S.active.start,end:nowL(),type:S.active.type,laid:S.active.laid||null,notes:S.active.notes||'',fromActive:true})}
+function finishActive(){openSleep(null,{start:S.active.start,end:nowL(),type:S.active.type,laid:S.active.laid||null,by:S.active.by||null,notes:S.active.notes||'',fromActive:true})}
 
 /* ================== FORMULARIO SUEÑO ================== */
 let F=null;
 function openSleep(id,preset){
   const s=id?S.sleeps.find(x=>x.id===id):null;
-  F=s?{...s}:Object.assign({id:null,start:toLocal(new Date(Date.now()-60*60000)),end:nowL(),type:null,wake:false,wakes:null,resettled:null,laid:null,notes:''},preset||{});
+  F=s?{...s}:Object.assign({id:null,start:toLocal(new Date(Date.now()-60*60000)),end:nowL(),type:null,wake:false,wakes:null,resettled:null,laid:null,by:null,notes:''},preset||{});
   if(!F.type)F.type=autoType(F.start);
   sheet(`<h3>${s?'Editar sueño':'Nuevo sueño'}</h3>
    <div class="seg" id="fType"><button data-v="siesta">☁️ Siesta</button><button data-v="noche">🌙 Noche</button></div>
@@ -554,6 +641,7 @@ function openSleep(id,preset){
    <label class="f">Hora en que se acostó <span class="muted">(opcional)</span></label><input type="datetime-local" id="fL" value="${F.laid||''}">
    <label class="f">Se durmió (inicio)</label><input type="datetime-local" id="fS" value="${F.start}">
    <div class="muted" id="fLat" style="margin-top:5px;font-weight:700"></div>
+   ${whoField('fW',F.by||null)}
    ${!s&&!F.fromActive&&!S.active?'<label class="chk"><input type="checkbox" id="fCont"> Sigue dormido (sin hora de fin)</label>':''}
    <div id="fEndBox"><label class="f">Fin</label><input type="datetime-local" id="fE" value="${F.end}">
    <label class="f">Duración (puedes escribirla y se ajusta el fin)</label>
@@ -572,6 +660,7 @@ function openSleep(id,preset){
    <label class="f">Observaciones <span class="muted">(opcional)</span></label><textarea id="fN" placeholder="Ej.: se despierta 15:10 y se mete el dedito">${esc(F.notes)}</textarea>
    <div class="row" style="margin-top:16px">${s?`<button class="btn danger" onclick="delSleep('${s.id}')">Borrar</button>`:''}<button class="btn sec" onclick="closeSheet()" style="flex:1">Cancelar</button><button class="btn" style="flex:1.4" onclick="saveSleep()">Guardar</button></div>`);
   const pnVis=()=>$('#fPnBox').style.display=F.type==='siesta'?'':'none';
+  F._getWho=whoBind('fW',F.by||null);
   segBind('#fType',F.type,v=>{F.type=v;pnVis()});pnVis();
   segBind('#fPn',F.pn===true?'1':F.pn===false?'0':'auto',v=>F.pn=v==='1'?true:v==='0'?false:undefined);
   segBind('#fWake',F.wake?'1':'0',v=>{F.wake=v==='1';$('#fWakeMore').style.display=F.wake?'block':'none'});
@@ -600,12 +689,12 @@ function saveSleep(){
   const st=$('#fS').value,en=$('#fE').value;
   const laid=$('#fL').value,le=latErr(laid,st);if(le)return toast(le);
   if($('#fCont')&&$('#fCont').checked){if(!st)return toast('Pon la hora de inicio');if(mins(nowL(),st)>2)return toast('La hora no puede ser futura');
-    S.active={start:st,type:F.type,laid:laid||null,notes:$('#fN').value.trim()};save();closeSheet();renderAll();return toast('Sigue durmiendo 🌙 Pulsa «Se ha despertado» al terminar')}
+    S.active={start:st,type:F.type,laid:laid||null,by:F._getWho(),notes:$('#fN').value.trim()};save();closeSheet();renderAll();return toast('Sigue durmiendo 🌙 Pulsa «Se ha despertado» al terminar')}
   if(!st||!en||mins(st,en)<=0)return toast('Revisa inicio y fin');
   const rh=$('#fRH').value,rm=$('#fRM').value,real=rh===''&&rm===''?null:(+rh||0)*60+(+rm||0);
   if(real!==null&&(real<=0||real>mins(st,en)))return toast('El tiempo dormido debe ser menor que el total');
   if(mins(st,en)>20*60&&!F._ok20){return ask('Dura más de 20 horas. ¿Guardar igualmente?',()=>{F._ok20=true;saveSleep()},'Guardar')}
-  const o={id:F.id||uid(),start:st,end:en,type:F.type,wake:!!F.wake,wakes:F.wake&&+$('#fWn').value>0?+$('#fWn').value:null,resettled:F.wake?F.resettled:null,laid:laid||null,slept:real!==null&&real<mins(st,en)?real:null,notes:$('#fN').value.trim()};
+  const o={id:F.id||uid(),start:st,end:en,type:F.type,wake:!!F.wake,wakes:F.wake&&+$('#fWn').value>0?+$('#fWn').value:null,resettled:F.wake?F.resettled:null,laid:laid||null,by:F._getWho(),slept:real!==null&&real<mins(st,en)?real:null,notes:$('#fN').value.trim()};
   if(o.slept&&!o.wake)o.wake=true;
   if(F.src)o.src=F.src;
   if(o.type==='siesta'&&(F.pn===true||F.pn===false))o.pn=F.pn;
@@ -664,6 +753,7 @@ function renderGraf(){
   <div class="card"><h3>Duración de cada siesta</h3><div class="muted" style="margin-bottom:6px" id="napAvg"></div><div class="chartbox" id="c8"></div></div>
   <div class="card"><h3>Número de siestas</h3><div class="chartbox" id="c3"></div></div>
   <div class="card"><h3>Hora de acostarse y de levantarse</h3><div class="chartbox" id="c4"></div></div>
+  <div class="card"><h3>¿Quién le duerme?</h3>${whoStats(from,t)}</div>
   <div class="card"><h3>Tiempo en dormirse</h3><div class="muted" style="margin-bottom:6px">${(()=>{const n=avg(base.flatMap(d=>d.latN)),sx=avg(base.flatMap(d=>d.latS));return n===null&&sx===null?'Desde que se acuesta hasta que se duerme (cuando apuntas la hora de acostarse)':`Media: noche ${n===null?'—':fd(n)} · siestas ${sx===null?'—':fd(sx)}`})()}</div><div class="chartbox" id="c7"></div></div>
   <div class="card"><h3>Despertares nocturnos registrados</h3><div class="chartbox" id="c5"></div></div>
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Mapa de sueño</h3><div class="seg" id="mm" style="padding:3px"><button data-v="h" style="padding:6px 10px">Filas</button><button data-v="v" style="padding:6px 10px">Columnas</button></div></div>
@@ -884,17 +974,22 @@ function delMedida(id){ask('¿Borrar esta medida?',()=>{S.measures=S.measures.fi
 /* ================== SALUD ================== */
 const SYM=['Fiebre','Tos','Mocos','Vómitos','Diarrea','Irritable','Come poco','Duerme mal','Erupción','Oídos','Ojos','Dientes','Respira con ruido','Otro'];
 const SYMI={Fiebre:'🌡️',Tos:'😮‍💨',Mocos:'🤧','Vómitos':'🤮',Diarrea:'💩',Irritable:'😣','Come poco':'🍽️','Duerme mal':'😵','Erupción':'🔴','Oídos':'👂',Ojos:'👁️',Dientes:'🦷','Respira con ruido':'🫁',Otro:'•'};
-function sickDays(){return new Set((S.health||[]).map(h=>dk(h.datetime)))}
+function sickDays(){return new Set((S.health||[]).filter(h=>!h.recovered).map(h=>dk(h.datetime)))}
+function curEpisode(){const eps=episodes(),e=eps[eps.length-1];return e&&!e.ended&&mins(e.list[e.list.length-1].datetime,nowL())<=2*1440?e:null}
+function markRecovered(){ask('¿Damos por terminado este episodio? Si vuelve a ponerse malito, empezará uno nuevo.',()=>{S.health.push({id:uid(),datetime:nowL(),recovered:true,symptoms:[],temp:null,meds:'',dose:'',notes:''});save();renderAll();toast('¡Qué bien! 💚')},'💚 Ya está bien')}
 function episodes(){
   const h=[...S.health].sort((a,b)=>a.datetime<b.datetime?-1:1),eps=[];
-  h.forEach(x=>{const e=eps[eps.length-1];if(e&&mins(e.list[e.list.length-1].datetime,x.datetime)<=3*1440)e.list.push(x);else eps.push({list:[x]})});
+  h.forEach(x=>{const e=eps[eps.length-1],closed=e&&e.list[e.list.length-1].recovered;
+    if(x.recovered){if(e&&!closed)e.list.push(x);return}
+    if(e&&!closed&&mins(e.list[e.list.length-1].datetime,x.datetime)<=3*1440)e.list.push(x);else eps.push({list:[x]})});
   return eps.map((e,i)=>{const l=e.list,temps=l.filter(x=>x.temp);const sy={};l.forEach(x=>(x.symptoms||[]).forEach(s=>sy[s]=(sy[s]||0)+1));if(temps.some(x=>x.temp>=38))sy.Fiebre=sy.Fiebre||temps.filter(x=>x.temp>=38).length;
-    return{i,list:l,from:dk(l[0].datetime),to:dk(l[l.length-1].datetime),sy,maxT:temps.length?Math.max(...temps.map(x=>x.temp)):null,temps,meds:[...new Set(l.map(x=>x.meds).filter(Boolean))]}});
+    const rec=l[l.length-1].recovered?l[l.length-1]:null,sick=l.filter(x=>!x.recovered);
+    return{i,list:l,ended:!!rec,rec,from:dk(l[0].datetime),to:dk((rec||sick[sick.length-1]).datetime),sy,maxT:temps.length?Math.max(...temps.map(x=>x.temp)):null,temps,meds:[...new Set(l.map(x=>x.meds).filter(Boolean))]}});
 }
 const fT=t=>String(t).replace('.',',')+' °C';
 function renderSalud(){
   const eps=episodes(),now=nowL(),last=eps[eps.length-1];
-  const ongoing=last&&mins(last.list[last.list.length-1].datetime,now)<=2*1440;
+  const ongoing=!!curEpisode();
   let h='';
   if(ongoing){
     const days=Math.round((P(todayK())-P(last.from))/864e5)+1;
@@ -907,10 +1002,10 @@ function renderSalud(){
       <div class="stat"><span>Última temperatura</span><b>${lastT?fT(lastT.temp):'—'}</b><span>${lastT?fDay(dk(lastT.datetime))+' '+hm(lastT.datetime):''}</span></div>
       <div class="stat"><span>Última medicina</span><b style="font-size:16px">${lastM?esc(lastM.meds)+(lastM.dose?' · '+esc(lastM.dose):''):'—'}</b><span>${lastM?`hace <span data-live="${lastM.datetime}">${fdShort(mins(lastM.datetime,now))}</span> (${hm(lastM.datetime)})`:''}</span></div>
      </div>
-     <button class="btn block" style="margin-top:14px" onclick="openSalud()">+ Apuntar ahora</button></div>`;
+     <div class="row" style="margin-top:14px"><button class="btn sage" style="flex:1" onclick="markRecovered()">💚 Ya está bien</button><button class="btn" style="flex:1.2" onclick="openSalud()">+ Apuntar ahora</button></div></div>`;
   }else{
     h+=`<div class="card status awake" style="margin-top:6px"><div class="emo">💚</div><div style="font-weight:800;font-size:18px;margin-top:6px">Sin síntomas en los últimos días</div>
-     ${last?`<div class="muted">Último episodio: ${fDate(last.from)}${last.to!==last.from?' – '+fDate(last.to):''}</div>`:''}
+     ${last?`<div class="muted">Último episodio: ${fDate(last.from)}${last.to!==last.from?' – '+fDate(last.to):''}${last.ended?' · 💚 recuperado':''}</div>`:''}
      <button class="btn block" style="margin-top:14px" onclick="openSalud()">🤒 Apuntar síntomas</button></div>`;
   }
   if(eps.length){
@@ -921,18 +1016,19 @@ function renderSalud(){
   if(!eps.length)h+=`<div class="card empty">Cuando apuntes síntomas se agruparán aquí por episodios (catarro, gastroenteritis…)</div>`;
   [...eps].reverse().forEach((e,n)=>{
     const days=Math.round((P(e.to)-P(e.from))/864e5)+1,cur=ongoing&&n===0;
-    h+=`<div class="card"><div class="dayhead"><b>${fDate(e.from)}${e.to!==e.from?' – '+fDate(e.to):''}</b><span class="muted">${days} ${days===1?'día':'días'}${cur?' · <span class="pill no">en curso</span>':''}</span></div>
+    h+=`<div class="card"><div class="dayhead"><b>${fDate(e.from)}${e.to!==e.from?' – '+fDate(e.to):''}</b><span class="muted">${days} ${days===1?'día':'días'}${cur?' · <span class="pill no">en curso</span>':e.ended?' · <span class="pill ok">💚 recuperado</span>':''}</span></div>
      <div class="chips" style="margin:6px 0">${Object.entries(e.sy).sort((a,b)=>b[1]-a[1]).map(([s,c])=>`<span class="pill y">${SYMI[s]||'•'} ${esc(s)}${c>1?' ×'+c:''}</span>`).join('')}</div>
      ${e.maxT?`<div class="muted">Máxima: <b style="color:${e.maxT>=38?'#9B3B4C':'inherit'}">${fT(e.maxT)}</b></div>`:''}
      ${e.meds.length?`<div class="muted">Medicación: ${e.meds.map(esc).join(', ')}</div>`:''}
      ${e.temps.length>=2?`<div class="chartbox" id="tc${e.i}" style="min-height:180px;margin-top:8px"></div>`:''}
-     <details ${cur?'open':''} style="margin-top:8px"><summary class="link" style="list-style:none">${e.list.length} ${e.list.length===1?'apunte':'apuntes'} ▾</summary>
+     <details ${cur?'open':''} style="margin-top:8px"><summary class="link" style="list-style:none">${e.list.filter(x=>!x.recovered).length} ${e.list.filter(x=>!x.recovered).length===1?'apunte':'apuntes'} ▾</summary>
      ${[...e.list].reverse().map(saludItem).join('')}</details></div>`;
   });
   $('#t-salud').innerHTML=h;
   eps.forEach(e=>{if(e.temps.length>=2)chart('tc'+e.i,{type:'line',labels:e.temps.map(x=>{const d=P(x.datetime);return`${d.getDate()}/${d.getMonth()+1} ${hm(x.datetime)}`}),yFmt:v=>String(Math.round(v*10)/10).replace('.',','),tipFmt:fT,series:[{label:'Temperatura',color:'#D98394',data:e.temps.map(x=>x.temp)}]})});
 }
 function saludItem(x){
+  if(x.recovered)return`<div class="item" onclick="ask('¿Quitar el «ya está bien» del ${P(x.datetime).getDate()}/${P(x.datetime).getMonth()+1}? El episodio volverá a quedar abierto.',()=>{S.health=S.health.filter(y=>y.id!=='${x.id}');save();renderAll()},'Quitar')"><div class="t" style="min-width:70px">${P(x.datetime).getDate()}/${P(x.datetime).getMonth()+1}<div class="muted">${hm(x.datetime)}</div></div><div class="d"><span class="pill ok">💚 Ya está bien</span></div></div>`;
   return`<div class="item" onclick="openSalud('${x.id}')"><div class="t" style="min-width:70px">${P(x.datetime).getDate()}/${P(x.datetime).getMonth()+1}<div class="muted">${hm(x.datetime)}</div></div>
    <div class="d">${(x.symptoms||[]).length?`<div class="chips">${x.symptoms.map(s=>`<span class="pill y">${SYMI[s]||'•'} ${esc(s)}</span>`).join('')}</div>`:''}
    ${x.temp?`<div style="margin-top:4px">🌡️ <b style="color:${x.temp>=38?'#9B3B4C':'inherit'}">${fT(x.temp)}</b></div>`:''}
@@ -1067,6 +1163,8 @@ function renderDatos(){
   <h2>Datos del bebé</h2>
   <div class="card"><div class="grid2"><div><label class="f" style="margin-top:0">Nombre</label><input id="bN" value="${esc(S.baby.name)}"></div><div><label class="f" style="margin-top:0">Nacimiento</label><input type="date" id="bB" value="${S.baby.birth}"></div></div>
    <button class="btn sec block" style="margin-top:12px" onclick="S.baby.name=$('#bN').value.trim()||'Bebé';S.baby.birth=$('#bB').value||S.baby.birth;save();renderAll();toast('Guardado ✓')">Guardar</button></div>
+  <h2>Días parecidos</h2>
+  <div class="card"><div class="muted" style="margin-bottom:10px">${(()=>{const C=simCfg();return`1.ª siesta: ±${C.e1} min al terminar, ±${C.d1} min de duración · 2.ª y siguientes: ±${C.e2} / ±${C.d2} min · últimos ${C.days} días`})()}</div><button class="btn sec block" onclick="simCfgSheet()">⚙️ Ajustar márgenes</button></div>
   <h2>Guardería</h2>
   <div class="card"><div class="muted">Los días de guarde la app usa sus horas de siesta de allí y no las de casa. Hasta que haya varios días apuntados, usa las horas que pongas aquí. En la pantalla Hoy puedes cambiar un día suelto (festivos, si se queda en casa…).</div>
    <label class="f">Empieza el <span class="muted">(vacío = no va)</span></label><input type="date" id="gF" value="${S.baby.daycare?.from||''}">
