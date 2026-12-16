@@ -127,7 +127,15 @@ nav button.on .i{background:var(--peach-l)}
 .map .r .bar i{position:absolute;top:0;bottom:0}
 .map .r .bar i.noche{background:var(--night)}.map .r .bar i.siesta{background:var(--nap)}.map .r .bar i.pn{background:#EFCB6B}
 .map .grid{position:absolute;top:0;bottom:0;left:44px;right:0;pointer-events:none}
-.map .grid s{position:absolute;top:0;bottom:0;border-left:1px dashed rgba(90,74,64,.15)}
+.map .grid s{position:absolute;top:0;bottom:0;border-left:1px dotted rgba(90,74,64,.10)}
+.map .grid s.m{border-left:1px dashed rgba(90,74,64,.28)}
+.hax{position:relative;height:13px;margin-left:44px;font-size:9px;color:var(--soft);font-variant-numeric:tabular-nums}
+.hax span{position:absolute;transform:translateX(-50%);top:0;white-space:nowrap}
+.hax span.o{opacity:.55}
+.vax{position:relative;display:block!important}
+.vax span{position:absolute;right:0;transform:translateY(-50%);font-size:9px;line-height:1;font-variant-numeric:tabular-nums}
+.vax span.o{opacity:.55}
+.vmap .hl.o{border-top:1px dotted rgba(90,74,64,.08)}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--soft);margin-top:8px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .chartbox{position:relative;min-height:220px}
@@ -391,7 +399,7 @@ function st0(t,dc){const f=addDays(t,-28),b={};sorted().forEach(s=>{if(s.type===
 /* ================== ACTUALIZACIÓN AUTOMÁTICA ==================
    Al abrir la app (y al volver a ella) mira si en el servidor hay una versión nueva;
    si la hay, recarga sola. Así no hace falta borrar la caché del móvil. */
-const APP_VERSION='20261215-200441';
+const APP_VERSION='20261216-093754';
 async function checkUpdate(){
   if(APP_VERSION==='dev'||!/^https?:/.test(location.protocol))return;
   try{
@@ -827,8 +835,8 @@ function sleepMapV(M){
     return`<div class="c" data-k="${d.k}" style="${many?'flex:0 0 8px':''}">${segs.filter(s=>s[1]>a&&s[0]<b).map(s=>`<i class="${s[2]}" style="top:${(Math.max(s[0],a)-a)/864e5*100}%;height:${(Math.min(s[1],b)-Math.max(s[0],a))/864e5*100}%"></i>`).join('')}</div>`}).join('');
   const labs=M.map((d,i)=>{const x=P(d.k);const show=many?(x.getDate()===1||x.getDate()%7===1):((M.length-1-i)%Math.max(1,Math.ceil(M.length/7))===0);
     return`<span style="${many?'flex:0 0 8px':''}">${show?(sick.has(d.k)?'<b style="color:#C9677A">●</b>':'')+x.getDate()+'/'+(x.getMonth()+1):(sick.has(d.k)?'<b style="color:#C9677A">●</b>':'')}</span>`}).join('');
-  return`<div class="vwrap"><div class="vax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
-   <div class="vscroll"><div class="vmap" style="${many?'width:'+(M.length*10)+'px':''}">${[25,50,75].map(p=>`<div class="hl" style="top:${p}%"></div>`).join('')}${cols}</div><div class="vlab" style="${many?'width:'+(M.length*10)+'px':''}">${labs}</div></div></div>`;
+  return`<div class="vwrap"><div class="vax">${Array.from({length:25},(_,h)=>`<span class="${h%2?'o':''}" style="top:${h/24*100}%">${h}</span>`).join('')}</div>
+   <div class="vscroll"><div class="vmap" style="${many?'width:'+(M.length*10)+'px':''}">${Array.from({length:23},(_,i)=>i+1).map(h=>`<div class="hl ${h%6?'o':''}" style="top:${h/24*100}%"></div>`).join('')}${cols}</div><div class="vlab" style="${many?'width:'+(M.length*10)+'px':''}">${labs}</div></div></div>`;
 }
 function dayInfo(k){
   const d=_mapM[k];if(!d)return'';const sk=sickDays().has(k);
@@ -857,7 +865,8 @@ function sleepMap(M){
   const segs=S.sleeps.map(s=>[P(s.start).getTime(),P(s.end).getTime(),isPN(s)?'pn':s.type]);
   const rows=[...M].reverse().map(d=>{const a=P(d.k+'T00:00').getTime(),b=a+864e5;const x=P(d.k);
     return`<div class="r" data-k="${d.k}"><div class="lb">${sick.has(d.k)?'<b style="color:#C9677A">●</b> ':''}${x.getDate()}/${x.getMonth()+1}</div><div class="bar">${segs.filter(s=>s[1]>a&&s[0]<b).map(s=>`<i class="${s[2]}" style="left:${(Math.max(s[0],a)-a)/864e5*100}%;width:${(Math.min(s[1],b)-Math.max(s[0],a))/864e5*100}%"></i>`).join('')}</div></div>`}).join('');
-  return`<div class="map"><div class="grid">${[0,25,50,75,100].map(p=>`<s style="left:${p}%"></s>`).join('')}</div>${rows}</div><div class="tlaxis" style="margin-left:44px"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
+  const ax=`<div class="hax">${Array.from({length:25},(_,h)=>`<span class="${h%2?'o':''}" style="left:${h/24*100}%">${h}</span>`).join('')}</div>`;
+  return`${M.length>10?ax:''}<div class="map"><div class="grid">${Array.from({length:25},(_,h)=>`<s class="${h%6?'':'m'}" style="left:${h/24*100}%"></s>`).join('')}</div>${rows}</div>${ax}`;
 }
 
 /* ================== COMIDAS ================== */
