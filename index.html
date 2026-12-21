@@ -399,7 +399,7 @@ function st0(t,dc){const f=addDays(t,-28),b={};sorted().forEach(s=>{if(s.type===
 /* ================== ACTUALIZACIÓN AUTOMÁTICA ==================
    Al abrir la app (y al volver a ella) mira si en el servidor hay una versión nueva;
    si la hay, recarga sola. Así no hace falta borrar la caché del móvil. */
-const APP_VERSION='20261216-093754';
+const APP_VERSION='20261221-100712';
 async function checkUpdate(){
   if(APP_VERSION==='dev'||!/^https?:/.test(location.protocol))return;
   try{
@@ -721,7 +721,7 @@ function renderSueno(){
   const keys=Object.keys(groups).sort().reverse();
   const shown=keys.slice(0,sleepDays);
   let h=`<div class="seg" id="sf" style="margin-top:6px"><button data-v="todos">Todos</button><button data-v="siesta">Siestas</button><button data-v="noche">Noches</button><button data-v="pn">⚡</button><button data-v="despertar">Despertares</button></div>
-  <input style="margin-top:10px" placeholder="🔎 Buscar en observaciones…" value="${esc(sleepQ)}" oninput="sleepQ=this.value;clearTimeout(window._sq);window._sq=setTimeout(()=>{renderSueno();const i=document.querySelector('#t-sueno input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)">
+  <div class="row" style="margin-top:10px;gap:8px"><input style="flex:1" placeholder="🔎 Buscar en observaciones…" value="${esc(sleepQ)}" oninput="sleepQ=this.value;clearTimeout(window._sq);window._sq=setTimeout(()=>{renderSueno();const i=document.querySelector('#t-sueno input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)"><label class="btn sec" style="position:relative;padding:11px 14px;flex:none" title="Ir a una fecha">📅<input type="date" max="${todayK()}" onchange="if(this.value)goDay(this.value)" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer"></label></div>
   <div style="height:12px"></div>`;
   if(!shown.length)h+=`<div class="card empty">No hay registros${sleepQ||sleepFilter!=='todos'?' con ese filtro':''}</div>`;
   shown.forEach(k=>{
@@ -858,7 +858,9 @@ function goDay(k){
   sleepFilter='todos';sleepQ='';
   const n=Math.round((P(todayK())-P(k))/864e5)+5;if(sleepDays<n)sleepDays=n;
   go('sueno');
-  setTimeout(()=>{const e=document.getElementById('d-'+k);if(e){e.scrollIntoView({block:'start',behavior:'smooth'});e.classList.add('flash')}else toast('Ese día no tiene sueños apuntados')},60);
+  setTimeout(()=>{let e=document.getElementById('d-'+k);
+    if(!e){const c=[...document.querySelectorAll('#t-sueno [id^="d-"]')].map(x=>x.id.slice(2)).filter(x=>x<k).sort().pop();if(c){e=document.getElementById('d-'+c);toast(`El ${fDate(k)} no tiene sueños; te llevo al ${fDate(c)}`)}else toast('No hay sueños apuntados en esa fecha')}
+    if(e){e.scrollIntoView({block:'start'});window.scrollBy(0,-8);e.classList.add('flash')}},60);
 }
 function sleepMap(M){
   const sick=sickDays();
