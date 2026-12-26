@@ -400,7 +400,7 @@ function st0(t,dc){const f=addDays(t,-28),b={};sorted().forEach(s=>{if(s.type===
 /* ================== ACTUALIZACIÓN AUTOMÁTICA ==================
    Al abrir la app (y al volver a ella) mira si en el servidor hay una versión nueva;
    si la hay, recarga sola. Así no hace falta borrar la caché del móvil. */
-const APP_VERSION='20261223-095159';
+const APP_VERSION='20261226-210751';
 async function checkUpdate(){
   if(APP_VERSION==='dev'||!/^https?:/.test(location.protocol))return;
   try{
@@ -1084,13 +1084,14 @@ function renderSalud(){
   if(!eps.length)h+=`<div class="card empty">Cuando apuntes síntomas se agruparán aquí por episodios (catarro, gastroenteritis…)</div>`;
   [...eps].reverse().forEach((e,n)=>{
     const days=Math.round((P(e.to)-P(e.from))/864e5)+1,cur=ongoing&&n===0;
-    h+=`<div class="card"><div class="dayhead"><b>${fDate(e.from)}${e.to!==e.from?' – '+fDate(e.to):''}</b><span class="muted">${days} ${days===1?'día':'días'}${cur?' · <span class="pill no">en curso</span>':e.ended?' · <span class="pill ok">💚 recuperado</span>':''}</span></div>
+    const epn=e.list[0].epName;
+    h+=`<div class="card">${epn?`<div class="row" style="justify-content:space-between"><b style="font-size:16px">${esc(epn)}</b></div>`:''}<div class="dayhead"><b style="${epn?'font-weight:600;color:var(--soft);font-size:14px':''}">${fDate(e.from)}${e.to!==e.from?' – '+fDate(e.to):''}</b><span class="muted">${days} ${days===1?'día':'días'}${cur?' · <span class="pill no">en curso</span>':e.ended?' · <span class="pill ok">💚 recuperado</span>':''}</span></div>
      <div class="chips" style="margin:6px 0">${Object.entries(e.sy).sort((a,b)=>b[1]-a[1]).map(([s,c])=>`<span class="pill y">${SYMI[s]||'•'} ${esc(s)}${c>1?' ×'+c:''}</span>`).join('')}</div>
      ${e.maxT?`<div class="muted">Máxima: <b style="color:${e.maxT>=38?'#9B3B4C':'inherit'}">${fT(e.maxT)}</b></div>`:''}
      ${e.meds.length?`<div class="muted">Medicación: ${e.meds.map(esc).join(', ')}</div>`:''}
      ${e.temps.length>=2?`<div class="chartbox" id="tc${e.i}" style="min-height:180px;margin-top:8px"></div>`:''}
      <details ${cur?'open':''} style="margin-top:8px"><summary class="link" style="list-style:none">${e.list.filter(x=>!x.recovered).length} ${e.list.filter(x=>!x.recovered).length===1?'apunte':'apuntes'} ▾</summary>
-     ${[...e.list].reverse().map(saludItem).join('')}</details></div>`;
+     ${[...e.list].reverse().map(saludItem).join('')}</details><button class="btn sec block sm" style="margin-top:10px" onclick="editEpisode(${e.i})">✏️ Editar episodio</button></div>`;
   });
   $('#t-salud').innerHTML=h;
   eps.forEach(e=>{if(e.temps.length>=2)chart('tc'+e.i,{type:'line',labels:e.temps.map(x=>{const d=P(x.datetime);return`${d.getDate()}/${d.getMonth()+1} ${hm(x.datetime)}`}),yFmt:v=>String(Math.round(v*10)/10).replace('.',','),tipFmt:fT,series:[{label:'Temperatura',color:'#D98394',data:e.temps.map(x=>x.temp)}]})});
@@ -1104,9 +1105,34 @@ function saludItem(x){
    ${x.notes?`<div class="n">${esc(x.notes)}</div>`:''}</div></div>`;
 }
 let HS=null;
-function openSalud(id){
+function editEpisode(i){
+  const e=episodes()[i];if(!e)return;const sick=e.list.filter(x=>!x.recovered),lastSick=sick[sick.length-1];
+  sheet(`<h3>Editar episodio</h3>
+   <label class="f">Nombre <span class="muted">(opcional)</span></label><input id="eN" value="${esc(e.list[0].epName||'')}" placeholder="Ej.: Catarro, otitis, gastroenteritis…">
+   <label class="f">Apuntes (${sick.length}) <span class="muted">· toca uno para cambiarlo</span></label>
+   <div class="card" style="padding:4px 12px;margin:0">${[...sick].reverse().map(saludItem).join('')}</div>
+   <button class="link" style="margin-top:8px" onclick="openSalud(null,'${dk(lastSick.datetime)}T12:00')">+ Añadir apunte a este episodio</button>
+   <label class="f">${e.ended?'💚 Se curó el':'💚 ¿Ya está bien? Pon cuándo'} <span class="muted">${e.ended?'':'(opcional)'}</span></label>
+   <input type="datetime-local" id="eR" value="${e.rec?e.rec.datetime:''}">
+   ${e.ended?`<button class="link" style="margin-top:6px" onclick="$('#eR').value=''">Quitar (dejar el episodio abierto)</button>`:''}
+   <div class="row" style="margin-top:18px"><button class="btn danger" onclick="delEpisode(${i})">Borrar</button><button class="btn sec" style="flex:1" onclick="closeSheet()">Cancelar</button><button class="btn" style="flex:1.3" onclick="saveEpisode(${i})">Guardar</button></div>`);
+}
+function saveEpisode(i){
+  const e=episodes()[i];if(!e)return;const sick=e.list.filter(x=>!x.recovered),lastSick=sick[sick.length-1];
+  const name=$('#eN').value.trim(),r=$('#eR').value;
+  if(r&&r<lastSick.datetime)return toast('La fecha de curación tiene que ser posterior al último apunte ('+fDate(dk(lastSick.datetime))+')');
+  if(r&&mins(nowL(),r)>2)return toast('La fecha no puede ser futura');
+  const firstId=e.list[0].id;
+  S.health=S.health.map(x=>x.id===firstId?{...x,epName:name||null}:x);
+  if(e.rec)S.health=S.health.filter(x=>x.id!==e.rec.id);
+  if(r)S.health.push({id:e.rec?e.rec.id:uid(),datetime:r,recovered:true,symptoms:[],temp:null,meds:'',dose:'',notes:''});
+  save();closeSheet();renderAll();toast('Episodio guardado ✓');
+}
+function delEpisode(i){const e=episodes()[i];if(!e)return;const ids=new Set(e.list.map(x=>x.id));
+  ask(`¿Borrar el episodio entero (${e.list.filter(x=>!x.recovered).length} apuntes)? No se puede deshacer.`,()=>{S.health=S.health.filter(x=>!ids.has(x.id));save();closeSheet();renderAll();toast('Episodio borrado')},'Borrar')}
+function openSalud(id,at){
   const x=id?S.health.find(y=>y.id===id):null;
-  HS=x?{...x,symptoms:[...(x.symptoms||[])]}:{id:null,datetime:nowL(),symptoms:[],temp:null,meds:'',dose:'',notes:''};
+  HS=x?{...x,symptoms:[...(x.symptoms||[])]}:{id:null,datetime:at||nowL(),symptoms:[],temp:null,meds:'',dose:'',notes:''};
   const meds=[...new Set(S.health.map(y=>y.meds).filter(Boolean))];
   sheet(`<h3>${x?'Editar apunte':'¿Qué le pasa?'}</h3>
    <label class="f">Fecha y hora</label><input type="datetime-local" id="sD" value="${HS.datetime}">
@@ -1141,6 +1167,7 @@ function saveSalud(){
   const t=num($('#sT').value);
   if(t!==null&&(t<34||t>43))return toast('Revisa la temperatura');
   const o={id:HS.id||uid(),datetime:$('#sD').value,symptoms:HS.symptoms,temp:t,meds:$('#sM').value.trim(),dose:$('#sDo').value.trim(),notes:$('#sN').value.trim()};
+  if(HS.epName)o.epName=HS.epName;
   if(t>=38&&!o.symptoms.includes('Fiebre'))o.symptoms.unshift('Fiebre');
   if(!o.datetime)return toast('Pon la fecha');
   if(!o.symptoms.length&&!o.temp&&!o.meds&&!o.notes)return toast('Marca algún síntoma o apunta algo');
